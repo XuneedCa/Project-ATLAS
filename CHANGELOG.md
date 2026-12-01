@@ -4,6 +4,36 @@
 
 ---
 
+## [v1.4.0] - 2026-12-01 — 管理员模型筛选与加权 Token 百分制计费、对话交互动效、双端深色模式与 UI 精修
+
+### 新增 (Added)
+- **管理员可控的模型目录同步、勾选发布与倍率配置**：
+  - [src/lib/providers.ts](src/lib/providers.ts) 与 [src/app/api/admin/route.ts](src/app/api/admin/route.ts)：彻底移除硬编码预设模型回退，改为仅由管理员通过 `POST /api/admin`（`REFRESH_MODELS`）实时向已配置供应商拉取模型并持久化至 SQLite `AppSetting("model_catalog")`；同步新增 `AppSetting("enabled_models")` 勾选白名单与 `AppSetting("model_multipliers")` 自定义倍率，重新拉取上游模型时自动保留既有勾选与倍率设置，防止供应商杂项模型透出到学生端。
+  - [cloudflare-worker/worker.js](cloudflare-worker/worker.js)：新增 `GET /models`（带 `X-Internal-Auth` 校验）中继转发，支持拓扑 A 模式下实时拉取 Google Gemini 模型目录。
+  - [admin.html](admin.html)：顶部拆分为 **「数据总览与风控」** 与 **「模型管理与勾选」**（`/admin#models`）双页签，新增「拉取模型列表」、按供应商/状态/关键词筛选、分组全选/取消、单模型倍率调节（`0.1`–`50×`）与全局默认每日折算 Token 限额设置。
+- **对话重试、停止生成与思考/流式动效**：
+  - [index.html](index.html)：新增助手消息「重试」（`retryAssistantMessage()`）与流式生成中「停止」按钮（`abortCurrentStream()` / `#chatStopBtn`）；补齐等待首字与推理阶段的动效（三柱律动条 `.atlas-thinking-bars`、扫光线 `.atlas-sweep-line`、`100ms` 实时计时器与保留手动折叠状态的 `reasoning` 推理区块）、就地 DOM 增量流式渲染（`updateStreamingMessageDom()` + 钴蓝闪烁光标 `.atlas-stream-cursor`）以及输入框聚焦底线展开动效（`.composer-wrap::after`）。
+- **Neo-Swiss 曜石深色模式（双端独立默认策略）**：
+  - [admin.html](admin.html) 与 [index.html](index.html)：实装零闪烁 `<head>` 内联主题引导脚本与完整深色变量体系；管理员后台默认深色模式（`atlas_theme_admin`，顶部 `#adminThemeBtn` 切换），学生端默认浅色模式（`atlas_theme_student`，桌面侧栏 `#railThemeBtn` 与移动端顶栏 `#mobThemeBtn` 切换）。
+
+### 变更与优化 (Changed)
+- **全站计费升级为「加权 Token 百分制限额」**：
+  - [src/lib/settings.ts](src/lib/settings.ts)、[prisma/schema.prisma](prisma/schema.prisma)、[src/lib/bootstrap.ts](src/lib/bootstrap.ts) 与 [src/lib/security.ts](src/lib/security.ts)：废弃旧版按次「点数」规则，启用默认 **50,000 折算 Token/天**（支持后台热配置 `default_daily_token_budget`）与 `computeQuotaPercentage()`（精度 `0.1%`）；通过 `AppSetting("quota_unit_version")` 实现旧版点数邀请码与账号的无损一次性自动迁移（如 `50 → 50,000`、`100 → 100,000`）。
+  - [src/app/api/chat/route.ts](src/app/api/chat/route.ts)：发送前校验剩余预算，安全拦截（`BLOCKED`）与零输出异常均不扣费；流式结束后按真实 `totalTokens × tokenMultiplier`（默认轻量 `1×` / 推理 `2×` / 旗舰 `5×`，无 usage 返回时按字符估算兜底）结算，并通过 SSE `done` 事件实时回传最新 `remainingPercent`。
+  - [admin.html](admin.html) 与 [index.html](index.html)：管理端账号风控区改用剩余百分比与折算用量展示（追加按钮调整为「追加 +25,000 Token」）；学生端侧栏、窄轨、模型下拉框与 SSE 事件同步切换为百分比与 `× 倍率` 标识。
+- **学生端界面精简与 `/unslop` 视觉精修**：
+  - [index.html](index.html)：移除对话侧边栏预置「演练场景」示例（`triggerPresetPrompt()`）及学生端 `#refreshModelsBtn` / `refreshModelsList()`（学生端 `/api/bootstrap` 与 `/api/models` 改为仅读取数据库已发布列表，空状态提示更新为「暂无可用模型，请联系管理员在后台同步」）。
+  - [index.html](index.html)：完成 `1440×900` 桌面端视觉精修——统一标题字重由 `font-black`（900）调整为 `font-semibold`（600）、收紧首屏副标题中文字距（`0.18em` → `0.02em`）、英文小标改为句首大写（`Scroll` / `Workspace` / `Principles`）、`.bar-deco` 与 `.bento-grid`（`gap: 16px`）及字号对齐 4px 网格；主 CTA「进入学术对话」增加浅纸底 `.hero-action-primary` 拉开与次按钮层级；统一 SVG 线宽至 `1.5` 并替换字符箭头 `↘`；展台切换栏收敛为 `4px`/`3px` 建筑圆角；额度进度条动画由 `width` 改为 GPU 合成的 `transform: scaleX(...)`。
+- **仓库安全加固与 Git 初始化**：
+  - [.gitignore](.gitignore)：补全 `.env`、`.env.*`（仅保留 `!.env.example`）、`prisma/atlas.db*`、`*.db*`、`*.sqlite*`、`*.tsbuildinfo`、`cloudflare-worker/.dev.vars` 等忽略规则，初始化 SHA-256 本地 Git 仓库并关联远程 `XuneedCa/Project-ATLAS`。
+
+### 修复 (Fixed)
+- 修复 [index.html](index.html) 展台「安全拦截与用量」卡片中大号指标数字（如 `100.0%`）溢出截断的问题（调整字号为 `28px`/`30px` 并补充 `min-w-0`）。
+- 修复 [index.html](index.html) 桌面端切入 `#chat` 对话页时底部 `#siteFooter` 露边并触发外层滚动条的问题（切换至对话视图时在桌面端隐藏 `#siteFooter`，保持对话台贴合 `100vh`）。
+- 修复 [src/lib/providers.ts](src/lib/providers.ts) 语义审核选模型时优先匹配已启用/已同步列表的问题。
+
+---
+
 ## [v1.3.0] - 2026-11-30 — Next.js 全栈后端落地、多供应商流式网关与前后台双页拆分
 
 ### 新增 (Added)
