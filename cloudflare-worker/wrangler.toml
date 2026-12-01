@@ -1,0 +1,10 @@
+name = "atlas-edge-relay"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# 部署后请通过命令行注入敏感变量（切勿明文写入配置文件）：
+# npx wrangler secret put GEMINI_API_KEY
+# npx wrangler secret put INTERNAL_RELAY_TOKEN
+
+[vars]
+ALLOWED_ORIGIN = "https://atlas.your-school-domain.edu.cn"

@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS 管理后台 | CAS 数据看板与误报复核</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jost:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('atlas_theme_admin');
+        document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #13161B;
+      --bg-paper: #F2F1EE;
+      --bg-surface: #FFFFFF;
+      --ink-primary: #1A1D21;
+      --ink-secondary: #5E6670;
+      --accent-cobalt: #4C82B6;
+      --accent-deep: #2D6094;
+      --accent-tint: #EBF2F8;
+      --line-hair: #DCDCD8;
+      --signal-crimson: #C93B3B;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-display {
+      font-family: 'Jost', 'Noto Sans SC', sans-serif;
+    }
+
+    .font-code {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .sec-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding-left: clamp(20px, 4vw, 48px);
+      padding-right: clamp(20px, 4vw, 48px);
+    }
+
+    .bar-deco {
+      display: flex;
+      align-items: stretch;
+      width: 128px;
+      height: 11px;
+      gap: 4px;
+    }
+    .bar-deco .b-solid {
+      width: 44px;
+      background-color: var(--accent-cobalt);
+      flex-shrink: 0;
+    }
+    .bar-deco .b-hatch {
+      flex: 1;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(76, 130, 182, 0.55) 0 2px,
+        transparent 2px 6px
+      );
+    }
+    .bar-deco .b-end {
+      width: 7px;
+      background-color: var(--accent-deep);
+      flex-shrink: 0;
+    }
+
+    .rule-title {
+      padding-left: 12px;
+      border-left: 3px solid var(--accent-cobalt);
+    }
+
+    .accent-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--bg-paper);
+      border: 1px solid var(--line-hair);
+      border-left: 3px solid var(--accent-cobalt);
+      border-radius: 2px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--ink-primary);
+    }
+
+    .footer-rule {
+      height: 3px;
+      background: linear-gradient(
+        to right,
+        rgba(76, 130, 182, 0.15) 0%,
+        rgba(76, 130, 182, 0.72) 28%,
+        #4C82B6 55%,
+        rgba(76, 130, 182, 0.25) 100%
+      );
+    }
+
+    /* ===================================================================== */
+    /* Neo-Swiss Obsidian Dark Mode (Admin default dark)                     */
+    /* ===================================================================== */
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-obsidian: #0B0E13;
+      --bg-paper: #11151C;
+      --bg-surface: #171C24;
+      --bg-subtle: #1C222C;
+      --ink-primary: #EDF1F6;
+      --ink-secondary: #96A2B2;
+      --accent-cobalt: #5C96CC;
+      --accent-deep: #7FAFD9;
+      --accent-tint: rgba(76, 130, 182, 0.16);
+      --line-hair: #262E3A;
+      --line-subtle: #1F2631;
+      --signal-crimson: #E06363;
+      --signal-crimson-bg: rgba(201, 59, 59, 0.14);
+      --signal-crimson-line: rgba(224, 99, 99, 0.36);
+    }
+
+    html[data-theme="dark"] body {
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+    }
+
+    html[data-theme="dark"] .bg-white {
+      background-color: var(--bg-surface);
+    }
+    html[data-theme="dark"] .bg-white\/95 {
+      background-color: rgba(23, 28, 36, 0.92);
+    }
+    html[data-theme="dark"] .bg-\[\#F2F1EE\] {
+      background-color: var(--bg-paper);
+    }
+    html[data-theme="dark"] .bg-\[\#FAFAF8\] {
+      background-color: var(--bg-subtle);
+    }
+    html[data-theme="dark"] .bg-\[\#EBF2F8\] {
+      background-color: var(--accent-tint);
+    }
+    html[data-theme="dark"] .bg-\[\#EBF2F8\]\/55 {
+      background-color: rgba(76, 130, 182, 0.14);
+    }
+    html[data-theme="dark"] .bg-\[\#FDF6F6\] {
+      background-color: var(--signal-crimson-bg);
+    }
+    html[data-theme="dark"] .focus\:bg-white:focus {
+      background-color: #1B222D;
+    }
+
+    html[data-theme="dark"] button.bg-\[\#13161B\] {
+      background-color: #3B76B0;
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] button.bg-\[\#13161B\]:hover,
+    html[data-theme="dark"] .hover\:bg-\[\#2D6094\]:hover {
+      background-color: #4C88C2;
+    }
+    html[data-theme="dark"] span.bg-\[\#13161B\] {
+      background-color: #222A36;
+      border: 1px solid #354152;
+    }
+    html[data-theme="dark"] #toastBanner {
+      background-color: #1C232F;
+      border-color: #323D4E;
+    }
+    html[data-theme="dark"] footer.bg-\[\#141619\] {
+      background-color: #0D1015;
+    }
+
+    html[data-theme="dark"] .text-\[\#1A1D21\] {
+      color: var(--ink-primary);
+    }
+    html[data-theme="dark"] .text-\[\#5E6670\] {
+      color: var(--ink-secondary);
+    }
+    html[data-theme="dark"] .text-\[\#2D6094\] {
+      color: var(--accent-deep);
+    }
+    html[data-theme="dark"] .text-\[\#C93B3B\] {
+      color: var(--signal-crimson);
+    }
+    html[data-theme="dark"] .hover\:text-\[\#1A1D21\]:hover {
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .hover\:text-\[\#C93B3B\]:hover {
+      color: #F07878;
+    }
+
+    html[data-theme="dark"] .border-\[\#DCDCD8\] {
+      border-color: var(--line-hair);
+    }
+    html[data-theme="dark"] .border-\[\#ECECE8\] {
+      border-color: var(--line-subtle);
+    }
+    html[data-theme="dark"] .border-\[\#EBCBCB\] {
+      border-color: var(--signal-crimson-line);
+    }
+    html[data-theme="dark"] .border-\[\#13161B\] {
+      border-color: #4C82B6;
+    }
+    html[data-theme="dark"] .divide-\[\#ECECE8\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: var(--line-subtle);
+    }
+    html[data-theme="dark"] .hover\:border-\[\#1A1D21\]:hover,
+    html[data-theme="dark"] .hover\:border-\[\#4C82B6\]:hover {
+      border-color: #7FAFD9;
+    }
+    html[data-theme="dark"] .hover\:border-\[\#939BA4\]:hover {
+      border-color: #5E6B7D;
+    }
+    html[data-theme="dark"] .hover\:border-\[\#C93B3B\]:hover {
+      border-color: var(--signal-crimson);
+    }
+    html[data-theme="dark"] .hover\:bg-\[\#C93B3B\]:hover {
+      background-color: #C93B3B;
+      color: #FFFFFF;
+    }
+
+    html[data-theme="dark"] input,
+    html[data-theme="dark"] select,
+    html[data-theme="dark"] textarea {
+      color: var(--ink-primary);
+    }
+    html[data-theme="dark"] input::placeholder,
+    html[data-theme="dark"] textarea::placeholder {
+      color: #697687;
+    }
+    html[data-theme="dark"] ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+      background: #333D4C;
+      border-radius: 3px;
+    }
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+      background: #4C5B70;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部管理员导航栏 -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#DCDCD8]">
+    <div class="sec-container h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-7 h-7 rounded-[3px] bg-[#13161B] text-white font-display font-bold text-xs flex items-center justify-center">AT</span>
+        <span class="font-display font-bold text-sm tracking-wider text-[#1A1D21]">ATLAS</span>
+        <span class="text-xs px-2 py-0.5 bg-[#EBF2F8] text-[#2D6094] font-medium rounded-[2px]">CAS 管理后台</span>
+      </div>
+
+      <div class="flex items-center gap-2.5 text-xs">
+        <button
+          type="button"
+          id="adminThemeBtn"
+          onclick="toggleTheme()"
+          aria-label="切换深色或浅色模式"
+          title="切换浅色/深色模式"
+          class="px-3 py-1.5 bg-white border border-[#DCDCD8] rounded-[3px] text-[#5E6670] hover:text-[#1A1D21] hover:border-[#1A1D21] transition-colors inline-flex items-center gap-1.5"
+        >
+          <svg id="adminThemeIcon" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+          </svg>
+          <span id="adminThemeLabel">浅色模式</span>
+        </button>
+        <a
+          href="/"
+          class="px-3 py-1.5 border border-[#DCDCD8] rounded-[3px] text-[#5E6670] hover:text-[#1A1D21] hover:border-[#1A1D21] transition-colors"
+        >
+          返回学生端
+        </a>
+        <button
+          type="button"
+          id="adminLockBtn"
+          onclick="lockAdminPanel()"
+          class="hidden px-3 py-1.5 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#5E6670] hover:text-[#1A1D21] font-medium rounded-[3px] transition-colors"
+        >
+          锁定后台
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 全局轻提示条 (Toast) -->
+  <div
+    id="toastBanner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-[#13161B] text-[#F2F1EE] border border-[#2A303B] border-l-[3px] border-l-[#4C82B6] rounded-[4px] px-4 py-3.5 shadow-lg"
+  >
+    <div class="flex items-start justify-between gap-4">
+      <div class="text-xs leading-relaxed" id="toastContent"></div>
+      <button type="button" onclick="hideToast()" class="text-[#939BA4] hover:text-white text-xs shrink-0">关闭</button>
+    </div>
+  </div>
+
+  <!-- 主工作区 -->
+  <main class="flex-1 py-10 sm:py-12">
+    <div class="sec-container space-y-8">
+
+      <!-- 顶部标题与 CSV 导出 -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#DCDCD8]">
+        <div>
+          <div class="bar-deco mb-4" aria-hidden="true">
+            <span class="b-solid"></span>
+            <span class="b-hatch"></span>
+            <span class="b-end"></span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-black text-[#1A1D21]">CAS 数据与后台管理</h1>
+          <p class="text-sm text-[#5E6670] mt-1.5">
+            查看使用统计、处理误判申诉，或管理学校邮箱白名单与邀请码。
+          </p>
+        </div>
+
+        <button
+          type="button"
+          id="adminExportBtn"
+          onclick="exportCasCsvReport()"
+          class="px-5 py-2.5 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[4px] transition-colors shrink-0 self-start sm:self-auto"
+        >
+          导出 CAS 报表 (CSV)
+        </button>
+      </div>
+
+      <!-- 管理员口令解锁卡片 -->
+      <div id="adminLockPanel" class="hidden bg-white border border-[#DCDCD8] rounded-[4px] p-6 sm:p-8 max-w-md">
+        <h2 class="rule-title text-base font-bold text-[#1A1D21]">管理员验证</h2>
+        <p class="text-xs leading-relaxed text-[#5E6670] mt-2 mb-4">
+          请输入环境变量中配置的 <code class="font-code text-[#1A1D21]">ADMIN_DASHBOARD_CODE</code> 口令以解锁 CAS 统计、申诉复核与准入管理。
+        </p>
+        <form onsubmit="unlockAdminPanel(event)" class="flex items-stretch gap-2.5">
+          <input
+            type="password"
+            id="adminPasscodeInput"
+            aria-label="管理员口令"
+            placeholder="输入管理员口令"
+            class="flex-1 min-w-0 px-3.5 py-2.5 bg-[#FAFAF8] border border-[#DCDCD8] rounded-[4px] text-xs text-[#1A1D21] focus:bg-white focus:border-[#4C82B6] focus:outline-none"
+          />
+          <button
+            type="submit"
+            class="px-5 py-2.5 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[4px] transition-colors shrink-0"
+          >
+            解锁
+          </button>
+        </form>
+      </div>
+
+      <div id="adminDashboardContent" class="space-y-6">
+        <!-- 管理员二级页签导航 -->
+        <nav class="flex items-center gap-6 border-b border-[#DCDCD8]" aria-label="后台功能页签">
+          <button
+            type="button"
+            id="tabBtn-overview"
+            onclick="switchAdminTab('overview')"
+            class="pb-3 -mb-px text-xs sm:text-sm border-b-2 border-[#4C82B6] text-[#1A1D21] font-semibold transition-colors"
+          >
+            数据总览与风控
+          </button>
+          <button
+            type="button"
+            id="tabBtn-models"
+            onclick="switchAdminTab('models')"
+            class="pb-3 -mb-px text-xs sm:text-sm border-b-2 border-transparent text-[#5E6670] hover:text-[#1A1D21] transition-colors inline-flex items-center gap-2"
+          >
+            <span>模型管理与勾选</span>
+            <span
+              id="tabModelsCountBadge"
+              class="px-1.5 py-0.5 rounded-[2px] text-[11px] font-code bg-[#F2F1EE] border border-[#DCDCD8] text-[#5E6670] tabular-nums"
+            >0 / 0</span>
+          </button>
+        </nav>
+
+        <div id="adminTabOverview" class="space-y-8">
+          <!-- 多供应商接入状态条与熔断控制 -->
+          <div id="providerStatusPanel" class="bg-white border border-[#DCDCD8] rounded-[4px] p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <h2 class="rule-title text-sm font-bold text-[#1A1D21]">模型供应商网关与熔断状态</h2>
+              <div class="flex items-center gap-3">
+                <span class="text-xs text-[#5E6670]" id="circuitStatusText">每日全站熔断监控中</span>
+                <button
+                  type="button"
+                  id="resetCircuitBtn"
+                  onclick="resetDailyCircuit()"
+                  class="hidden px-2.5 py-1 bg-[#FDF6F6] border border-[#EBCBCB] text-[#C93B3B] hover:bg-[#C93B3B] hover:text-white text-xs rounded-[3px] transition-colors"
+                >
+                  重置今日熔断
+                </button>
+                <button
+                  type="button"
+                  id="syncModelsBtn"
+                  onclick="syncProviderModels()"
+                  class="px-3 py-1.5 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors"
+                >
+                  拉取模型列表
+                </button>
+              </div>
+            </div>
+            <div id="providerStatusList" class="flex flex-wrap gap-2"></div>
+            <div id="syncedModelsSection" class="mt-4 pt-3.5 border-t border-[#ECECE8] space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-medium text-[#1A1D21]">当前对学生端开放的模型</span>
+                <div class="flex items-center gap-3">
+                  <span class="text-[#5E6670]" id="syncedModelsMeta">尚未拉取</span>
+                  <button
+                    type="button"
+                    onclick="switchAdminTab('models')"
+                    class="px-2.5 py-1 bg-white border border-[#DCDCD8] hover:border-[#4C82B6] text-[#2D6094] font-medium rounded-[3px] transition-colors"
+                  >
+                    去勾选模型 →
+                  </button>
+                </div>
+              </div>
+              <div id="syncedModelsList" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+        <!-- 系统提示词（在线编辑，{{model}} 会在发送时替换为当前底层模型） -->
+        <div class="bg-white border border-[#DCDCD8] rounded-[4px] overflow-hidden">
+          <div class="p-6 border-b border-[#DCDCD8] flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div>
+              <h2 class="rule-title text-sm font-bold text-[#1A1D21]">系统提示词</h2>
+              <p class="text-xs leading-relaxed text-[#5E6670] mt-2">
+                控制模型回答语气与学业规范。留空保存将回到默认值；<code class="font-code text-[#1A1D21]">{{model}}</code> 会在发送时替换为当前底层模型。改动立即生效，无需重启。
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] text-[#5E6670]" id="systemPromptStatus"></span>
+              <button
+                type="button"
+                onclick="resetSystemPrompt()"
+                class="px-3 py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#5E6670] hover:text-[#1A1D21] text-xs font-medium rounded-[3px] transition-colors shrink-0"
+              >
+                恢复默认
+              </button>
+              <button
+                type="button"
+                onclick="saveSystemPrompt()"
+                class="px-4 py-2 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors shrink-0"
+              >
+                保存并生效
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="systemPromptEditor"
+            rows="10"
+            spellcheck="false"
+            oninput="this.dataset.dirty = '1'"
+            class="w-full px-5 py-4 font-code text-xs leading-relaxed text-[#1A1D21] bg-white focus:outline-none resize-y"
+            placeholder="留空保存将使用默认系统提示词。"
+          ></textarea>
+        </div>
+
+        <!-- 四项核心指标 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-5">
+            <div class="text-xs text-[#5E6670]">已绑定同学</div>
+            <div class="font-display text-3xl font-bold text-[#1A1D21] mt-2 tabular-nums" id="stat-users">0 人</div>
+            <div class="text-xs text-[#5E6670] mt-1.5">校园邮箱与邀请码一对一绑定</div>
+          </div>
+
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-5">
+            <div class="text-xs text-[#5E6670]">累计学术问答</div>
+            <div class="font-display text-3xl font-bold text-[#1A1D21] mt-2 tabular-nums" id="stat-requests">0 次</div>
+            <div class="text-xs text-[#5E6670] mt-1.5">
+              累计 <span id="stat-tokens" class="font-display font-semibold text-[#1A1D21]">0</span> Tokens，不保存正文
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-5">
+            <div class="text-xs text-[#5E6670]">回答好评率</div>
+            <div class="font-display text-3xl font-bold text-[#2D6094] mt-2 tabular-nums" id="stat-satisfaction">100.0%</div>
+            <div class="text-xs text-[#5E6670] mt-1.5" id="stat-feedback-detail">
+              有帮助 0 次 · 不太行 0 次
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-5">
+            <div class="text-xs text-[#5E6670]">待复核申诉</div>
+            <div class="font-display text-3xl font-bold text-[#1A1D21] mt-2 tabular-nums" id="stat-pending-appeals">0 条</div>
+            <div class="text-xs text-[#5E6670] mt-1.5">处理完成后立即清空原话</div>
+          </div>
+        </div>
+
+        <!-- 板块 A：误判人工复核队列（审完即焚） -->
+        <div class="bg-white border border-[#DCDCD8] rounded-[4px] overflow-hidden">
+          <div class="p-6 border-b border-[#DCDCD8] flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+            <div class="max-w-2xl">
+              <h2 class="rule-title text-lg font-bold text-[#1A1D21]">误判申诉队列</h2>
+              <p class="text-xs leading-relaxed text-[#5E6670] mt-2">
+                系统平时不保存被拦截的提问。只有同学主动提交申诉时，该条提问才会暂时出现在此列表；无论通过或驳回，处理后原话都会立即清空。
+              </p>
+            </div>
+
+            <div class="lg:max-w-md w-full space-y-2.5">
+              <div class="text-xs font-medium text-[#5E6670]">当前学科免审白名单</div>
+              <div id="whitelistTagsDisplay" class="flex flex-wrap gap-1.5"></div>
+              <div class="flex items-stretch gap-2 pt-1">
+                <input
+                  type="text"
+                  id="newWhitelistInput"
+                  aria-label="新增学科免审词条"
+                  placeholder="手动添加学科词条，如 神经药理"
+                  class="flex-1 min-w-0 px-3 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs focus:border-[#4C82B6] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onclick="addWhitelistTerm()"
+                  class="px-3.5 py-1.5 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors shrink-0"
+                >
+                  加白
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="appealQueueContainer" class="divide-y divide-[#ECECE8]"></div>
+        </div>
+
+        <!-- 板块 B：白名单、邀请码与账号风控 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- 邮箱域名白名单 -->
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-6 flex flex-col justify-between gap-5">
+            <div>
+              <h3 class="rule-title text-base font-bold text-[#1A1D21]">校园邮箱白名单</h3>
+              <p class="text-xs text-[#5E6670] mt-1.5 mb-4">
+                控制绑定页下拉框里可选的邮箱后缀，增删后立即生效。
+              </p>
+              <div id="domainListContainer" class="divide-y divide-[#ECECE8] border border-[#DCDCD8] rounded-[3px]"></div>
+            </div>
+
+            <div class="flex items-stretch gap-2">
+              <input
+                type="text"
+                id="newDomainInput"
+                aria-label="新增邮箱域名后缀"
+                placeholder="新增后缀，如 ibworld.org"
+                class="flex-1 min-w-0 px-3 py-2 border border-[#DCDCD8] rounded-[3px] text-xs font-code focus:border-[#4C82B6] focus:outline-none"
+              />
+              <button
+                type="button"
+                onclick="addAllowedDomain()"
+                class="px-4 py-2 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors shrink-0"
+              >
+                添加
+              </button>
+            </div>
+          </div>
+
+          <!-- 邀请码与绑定记录 -->
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-6 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="rule-title text-base font-bold text-[#1A1D21]">邀请码与绑定记录</h3>
+                <p class="text-xs text-[#5E6670] mt-1.5">
+                  激活后即锁定对应邮箱，不可重复使用。
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="generateNewInviteCode()"
+                class="px-3 py-1.5 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors shrink-0"
+              >
+                生成新码
+              </button>
+            </div>
+
+            <div id="inviteListContainer" class="divide-y divide-[#ECECE8] border border-[#DCDCD8] rounded-[3px] max-h-64 overflow-y-auto"></div>
+          </div>
+
+          <!-- 学生账号风控状态 -->
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-6 flex flex-col gap-4">
+            <div>
+              <h3 class="rule-title text-base font-bold text-[#1A1D21]">学生账号状态</h3>
+              <p class="text-xs text-[#5E6670] mt-1.5">
+                单日累计 3 次拦截会自动冻结 24 小时，管理员可在此手动解封或追加额度。
+              </p>
+            </div>
+
+            <div id="userRiskContainer" class="flex-1 max-h-64 overflow-y-auto space-y-2.5"></div>
+          </div>
+        </div>
+        </div>
+
+        <!-- 模型管理与勾选专页 -->
+        <div id="adminTabModels" class="hidden space-y-6">
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[#ECECE8]">
+              <div>
+                <h2 class="rule-title text-base font-bold text-[#1A1D21]">模型筛选与倍率计费</h2>
+                <p class="text-xs leading-relaxed text-[#5E6670] mt-2">
+                  勾选模型并可单独调整各模型计费倍率（折算 Token = 实际 Token × 倍率，学生端展示剩余百分比）。点击「保存勾选与倍率」立即生效。
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <span id="modelsDirtyHint" class="hidden text-xs font-medium text-[#2D6094] mr-1">有未保存更改</span>
+                <button
+                  type="button"
+                  id="syncModelsBtnModelsPage"
+                  onclick="syncProviderModels()"
+                  class="px-3.5 py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] text-xs font-medium rounded-[3px] transition-colors"
+                >
+                  拉取模型列表
+                </button>
+                <button
+                  type="button"
+                  id="saveModelsBtn"
+                  onclick="saveModelSelection()"
+                  class="px-4 py-2 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors"
+                >
+                  保存勾选与倍率
+                </button>
+              </div>
+            </div>
+
+            <!-- 全局默认每日折算 Token 限额 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-[#FAFAF8] border border-[#DCDCD8] rounded-[3px]">
+              <div>
+                <div class="text-xs font-semibold text-[#1A1D21]">默认每日折算 Token 限额</div>
+                <div class="text-[11px] text-[#5E6670] mt-0.5">
+                  新生成邀请码与新绑定同学的默认每日额度上限（当前默认：<span id="defaultTokenBudgetLabel" class="font-code font-medium text-[#1A1D21]">50,000</span> 折算 Token/天）
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <input
+                  type="number"
+                  id="defaultTokenBudgetInput"
+                  aria-label="默认每日折算 Token 限额"
+                  min="5000"
+                  max="10000000"
+                  step="5000"
+                  value="50000"
+                  oninput="this.dataset.dirty = '1'"
+                  class="w-32 px-2.5 py-1.5 bg-white border border-[#DCDCD8] rounded-[3px] text-xs font-code text-[#1A1D21] focus:border-[#4C82B6] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  id="saveDefaultBudgetBtn"
+                  onclick="saveDefaultTokenBudget()"
+                  class="px-3 py-1.5 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] text-xs font-medium rounded-[3px] transition-colors"
+                >
+                  保存默认限额
+                </button>
+              </div>
+            </div>
+
+            <!-- 筛选与批量操作栏（保持静态挂载，防止输入时失焦） -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+                <input
+                  type="text"
+                  id="modelSearchInput"
+                  aria-label="筛选模型"
+                  oninput="setModelSearch(this.value)"
+                  placeholder="按模型 ID、名称或供应商筛选..."
+                  class="w-full sm:w-72 px-3 py-1.5 bg-[#FAFAF8] border border-[#DCDCD8] rounded-[3px] text-xs text-[#1A1D21] focus:bg-white focus:border-[#4C82B6] focus:outline-none"
+                />
+                <div class="inline-flex items-center border border-[#DCDCD8] rounded-[3px] overflow-hidden bg-[#FAFAF8] text-xs shrink-0 self-start">
+                  <button
+                    type="button"
+                    data-model-status="all"
+                    onclick="setModelStatusFilter('all')"
+                    class="px-3 py-1.5 bg-[#13161B] text-white font-medium transition-colors"
+                  >
+                    全部
+                  </button>
+                  <button
+                    type="button"
+                    data-model-status="enabled"
+                    onclick="setModelStatusFilter('enabled')"
+                    class="px-3 py-1.5 text-[#5E6670] hover:text-[#1A1D21] border-l border-[#DCDCD8] transition-colors"
+                  >
+                    已勾选
+                  </button>
+                  <button
+                    type="button"
+                    data-model-status="disabled"
+                    onclick="setModelStatusFilter('disabled')"
+                    class="px-3 py-1.5 text-[#5E6670] hover:text-[#1A1D21] border-l border-[#DCDCD8] transition-colors"
+                  >
+                    未勾选
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0 text-xs">
+                <button
+                  type="button"
+                  onclick="bulkToggleVisibleModels(true)"
+                  class="px-3 py-1.5 bg-white border border-[#DCDCD8] hover:border-[#4C82B6] text-[#1A1D21] rounded-[3px] transition-colors"
+                >
+                  全选当前
+                </button>
+                <button
+                  type="button"
+                  onclick="bulkToggleVisibleModels(false)"
+                  class="px-3 py-1.5 bg-white border border-[#DCDCD8] hover:border-[#C93B3B] text-[#5E6670] hover:text-[#C93B3B] rounded-[3px] transition-colors"
+                >
+                  取消当前
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+              <div id="modelProviderFilters" class="flex flex-wrap items-center gap-1.5"></div>
+              <div id="modelSelectionSummary" class="text-xs text-[#5E6670] tabular-nums shrink-0"></div>
+            </div>
+
+            <div id="modelFetchErrorsBox" class="hidden flex-wrap gap-2 pt-2 border-t border-[#ECECE8]"></div>
+          </div>
+
+          <div id="modelGroupsContainer" class="space-y-4"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- 深色页脚 -->
+  <footer class="bg-[#141619] text-[#939BA4] mt-auto">
+    <div class="footer-rule" aria-hidden="true"></div>
+    <div class="sec-container py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5 text-white">
+          <span class="font-display font-bold text-base tracking-[0.12em]">ATLAS</span>
+          <span class="text-xs text-[#6A727B]">CAS Admin Console</span>
+        </div>
+        <p class="text-xs text-[#6A727B] mt-1.5">
+          仅统计脱敏用量与满意度，申诉内容审完即焚。
+        </p>
+      </div>
+      <a href="/" class="text-xs hover:text-[#7FAFD9] transition-colors">返回学生端首页</a>
+    </div>
+  </footer>
+
+  <script>
+    const IS_API_MODE = window.location.protocol !== 'file:';
+
+    const state = {
+      isAdmin: !IS_API_MODE,
+      allowedDomains: ['school.edu.cn', 'student.ib.org', 'qq.com'],
+      academicWhitelist: ['冷战', '古巴导弹危机', '多巴胺受体', '阿片类镇痛机制'],
+      providers: IS_API_MODE
+        ? []
+        : [
+            { id: 'gemini', label: 'Google Gemini', configured: false, source: 'none', keyMasked: '', baseUrl: 'https://generativelanguage.googleapis.com', extra: {} },
+            { id: 'deepseek', label: 'DeepSeek', configured: false, source: 'none', keyMasked: '', baseUrl: 'https://api.deepseek.com/v1', extra: {} },
+            { id: 'openai', label: 'OpenAI', configured: false, source: 'none', keyMasked: '', baseUrl: 'https://api.openai.com/v1', extra: {} },
+            { id: 'anthropic', label: 'Anthropic Claude', configured: false, source: 'none', keyMasked: '', baseUrl: 'https://api.anthropic.com', extra: {} },
+            { id: 'custom', label: 'Custom OpenAI', configured: false, source: 'none', keyMasked: '', baseUrl: '', extra: { label: 'Custom OpenAI', models: 'custom-model:1' } }
+          ],
+      editingProvider: null,
+      circuit: null,
+      activeTab: window.location.hash === '#models' ? 'models' : 'overview',
+      defaultDailyTokenBudget: 50000,
+      modelSelectionDraft: new Set(),
+      modelMultipliersDraft: new Map(),
+      modelSelectionDirty: false,
+      modelFilterSearch: '',
+      modelFilterProvider: 'all',
+      modelFilterStatus: 'all',
+      modelCatalog: IS_API_MODE
+        ? { models: [], errors: [], syncedAt: null, selectionConfigured: false, enabledCount: 0 }
+        : {
+            models: [
+              { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', provider: 'gemini', providerLabel: 'Google Gemini', tokenMultiplier: 1, supportsReasoning: false, enabled: true },
+              { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', provider: 'gemini', providerLabel: 'Google Gemini', tokenMultiplier: 5, supportsReasoning: false, enabled: true },
+              { id: 'deepseek-chat', label: 'deepseek-chat', provider: 'deepseek', providerLabel: 'DeepSeek', tokenMultiplier: 1, supportsReasoning: false, enabled: false },
+              { id: 'deepseek-reasoner', label: 'deepseek-reasoner', provider: 'deepseek', providerLabel: 'DeepSeek', tokenMultiplier: 2, supportsReasoning: true, enabled: false }
+            ],
+            errors: [],
+            syncedAt: new Date().toISOString(),
+            selectionConfigured: true,
+            enabledCount: 2
+          },
+      systemPrompt: null,
+      stats: IS_API_MODE
+        ? { totalUsers: 0, totalRequests: 0, totalTokens: 0, likes: 0, dislikes: 0 }
+        : { totalUsers: 42, totalRequests: 1286, totalTokens: 842900, likes: 108, dislikes: 4 },
+      appealQueue: IS_API_MODE
+        ? []
+        : [
+            {
+              id: 'apl_demo_01',
+              userEmail: 'chen.ibdp@school.edu.cn',
+              promptSnippet: '在 IB 历史 Paper 2 中，如何客观评价冷战时期古巴导弹危机双方的核威慑博弈策略？',
+              studentNote: 'IB History HL 世界史论文大纲探讨，被敏感词误拦',
+              category: '涉政敏感误判',
+              status: 'PENDING',
+              time: '10 分钟前'
+            }
+          ],
+      inviteCodes: IS_API_MODE
+        ? []
+        : [
+            { code: 'ATLAS-2026-IB00', quota: 50000, status: 'BOUND', boundEmail: 'lin.student@school.edu.cn' },
+            { code: 'ATLAS-2026-IB01', quota: 50000, status: 'UNUSED', boundEmail: null }
+          ],
+      usersList: IS_API_MODE
+        ? []
+        : [
+            { id: 'demo_u1', email: 'lin.student@school.edu.cn', strikeCountToday: 0, usedToday: 2000, dailyQuota: 50000, remainingPercent: 96, status: 'ACTIVE' }
+          ]
+    };
+
+    let toastTimer = null;
+
+    function escapeHtml(raw) {
+      return String(raw ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(htmlText, isAlert = false) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastContent').innerHTML = htmlText;
+      banner.style.borderLeftColor = isAlert ? 'var(--signal-crimson)' : 'var(--accent-cobalt)';
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 6000);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+    }
+
+    async function apiRequest(url, options = {}) {
+      const res = await fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.headers || {})
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `请求失败 (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function syncModelDraftFromCatalog(force = false) {
+      if (!force && state.modelSelectionDirty) return;
+      const models = state.modelCatalog?.models || [];
+      state.modelSelectionDraft = new Set(models.filter((m) => m.enabled !== false).map((m) => m.id));
+      state.modelMultipliersDraft = new Map(
+        models.map((m) => [m.id, Number(m.tokenMultiplier ?? 1)])
+      );
+      state.modelSelectionDirty = false;
+    }
+
+    const THEME_STORAGE_KEY = 'atlas_theme_admin';
+    const SUN_ICON_PATHS = '<circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />';
+    const MOON_ICON_PATHS = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />';
+
+    function applyTheme(theme, persist = false) {
+      const next = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch (e) {}
+      }
+      const isDark = next === 'dark';
+      const label = document.getElementById('adminThemeLabel');
+      const icon = document.getElementById('adminThemeIcon');
+      const btn = document.getElementById('adminThemeBtn');
+      if (label) label.textContent = isDark ? '浅色模式' : '深色模式';
+      if (icon) icon.innerHTML = isDark ? SUN_ICON_PATHS : MOON_ICON_PATHS;
+      if (btn) btn.title = isDark ? '切换为浅色模式' : '切换为深色模式';
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyTheme(current === 'dark' ? 'light' : 'dark', true);
+    }
+
+    async function initAdminPage() {
+      applyTheme(document.documentElement.getAttribute('data-theme') || 'dark', false);
+      if (!IS_API_MODE) {
+        syncModelDraftFromCatalog(true);
+        renderAdmin();
+        return;
+      }
+      try {
+        const boot = await apiRequest('/api/bootstrap');
+        state.isAdmin = Boolean(boot.isAdmin);
+        if (state.isAdmin) {
+          await loadAdminDashboard();
+        } else {
+          renderAdmin();
+        }
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+        renderAdmin();
+      }
+    }
+
+    async function unlockAdminPanel(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const input = document.getElementById('adminPasscodeInput');
+      const passcode = input.value.trim();
+      if (!passcode) {
+        showToast('请输入管理员口令。', true);
+        return;
+      }
+      try {
+        await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'ADMIN_LOGIN', passcode })
+        });
+        input.value = '';
+        state.isAdmin = true;
+        showToast('后台已解锁。');
+        await loadAdminDashboard();
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    async function lockAdminPanel() {
+      if (!IS_API_MODE) return;
+      await apiRequest('/api/admin', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'ADMIN_LOGOUT' })
+      }).catch(() => {});
+      state.isAdmin = false;
+      showToast('已锁定 CAS 管理后台。');
+      renderAdmin();
+    }
+
+    async function loadAdminDashboard() {
+      if (!IS_API_MODE || !state.isAdmin) return;
+      try {
+        const data = await apiRequest('/api/admin');
+        state.stats = data.stats;
+        state.circuit = data.circuit;
+        state.academicWhitelist = data.academicWhitelist || [];
+        state.appealQueue = (data.appeals || []).map((a) => ({
+          ...a,
+          time: new Date(a.createdAt).toLocaleString('zh-CN', { hour12: false })
+        }));
+        state.allowedDomains = data.allowedDomains || state.allowedDomains;
+        state.inviteCodes = data.inviteCodes || [];
+        state.usersList = data.users || [];
+        state.providers = data.providers || [];
+        if (typeof data.defaultDailyTokenBudget === 'number') {
+          state.defaultDailyTokenBudget = data.defaultDailyTokenBudget;
+        }
+        state.modelCatalog = data.modelCatalog || { models: [], errors: [], syncedAt: null, selectionConfigured: false, enabledCount: 0 };
+        syncModelDraftFromCatalog(false);
+        state.systemPrompt = data.systemPrompt || null;
+        renderAdmin();
+      } catch (err) {
+        if (err.status === 401) {
+          state.isAdmin = false;
+          renderAdmin();
+        } else {
+          showToast(escapeHtml(err.message), true);
+        }
+      }
+    }
+
+    async function resolveAppealItem(appealId, decision) {
+      if (IS_API_MODE) {
+        const termEl = document.getElementById(`whitelistInput-${appealId}`);
+        const whitelistTerm = termEl ? termEl.value.trim() : '';
+        try {
+          await apiRequest('/api/appeal', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'ADMIN_RESOLVE', appealId, decision, whitelistTerm })
+          });
+          showToast(
+            decision === 'APPROVED'
+              ? '已通过申诉并撤销 1 次提醒，原话已从数据库物理清空。'
+              : '已维持拦截，原话已从数据库物理清空。'
+          );
+          await loadAdminDashboard();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+
+      const item = state.appealQueue.find((a) => a.id === appealId);
+      if (!item || item.status !== 'PENDING') return;
+      item.status = decision;
+      item.promptSnippet = null;
+      showToast(decision === 'APPROVED' ? '已通过申诉，原话已清空。' : '已维持拦截，原话已清空。');
+      renderAdmin();
+    }
+
+    async function addWhitelistTerm() {
+      const input = document.getElementById('newWhitelistInput');
+      const term = input.value.trim();
+      if (!term) return;
+      if (IS_API_MODE) {
+        try {
+          const res = await apiRequest('/api/admin', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'ADD_WHITELIST_TERM', term })
+          });
+          state.academicWhitelist = res.academicWhitelist;
+          input.value = '';
+          showToast(`已将“${escapeHtml(term)}”加入学科免审白名单。`);
+          renderAdmin();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+      if (!state.academicWhitelist.includes(term)) state.academicWhitelist.push(term);
+      input.value = '';
+      renderAdmin();
+    }
+
+    async function removeWhitelistTerm(term) {
+      if (IS_API_MODE) {
+        try {
+          const res = await apiRequest('/api/admin', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'REMOVE_WHITELIST_TERM', term })
+          });
+          state.academicWhitelist = res.academicWhitelist;
+          showToast(`已移出学科白名单：${escapeHtml(term)}`);
+          renderAdmin();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+      state.academicWhitelist = state.academicWhitelist.filter((t) => t !== term);
+      renderAdmin();
+    }
+
+    async function addAllowedDomain() {
+      const input = document.getElementById('newDomainInput');
+      const clean = input.value.replace(/^@/, '').trim().toLowerCase();
+      if (!clean || !clean.includes('.')) {
+        showToast('请输入有效的域名后缀，比如 ibworld.org。', true);
+        return;
+      }
+      if (IS_API_MODE) {
+        try {
+          const res = await apiRequest('/api/admin', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'ADD_DOMAIN', domain: clean })
+          });
+          state.allowedDomains = res.allowedDomains;
+          input.value = '';
+          showToast(`已添加 @${escapeHtml(clean)} 到校园邮箱白名单。`);
+          renderAdmin();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+      if (!state.allowedDomains.includes(clean)) state.allowedDomains.push(clean);
+      input.value = '';
+      renderAdmin();
+    }
+
+    async function removeAllowedDomain(domain) {
+      if (state.allowedDomains.length <= 1) {
+        showToast('白名单至少需要保留 1 个邮箱后缀。', true);
+        return;
+      }
+      if (IS_API_MODE) {
+        try {
+          const res = await apiRequest('/api/admin', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'REMOVE_DOMAIN', domain })
+          });
+          state.allowedDomains = res.allowedDomains;
+          showToast(`已移除 @${escapeHtml(domain)}。`);
+          renderAdmin();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+      state.allowedDomains = state.allowedDomains.filter((d) => d !== domain);
+      renderAdmin();
+    }
+
+    async function generateNewInviteCode() {
+      const quota = state.defaultDailyTokenBudget || 50000;
+      if (IS_API_MODE) {
+        try {
+          const res = await apiRequest('/api/admin', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'GENERATE_INVITE', initialQuota: quota, validDays: 180 })
+          });
+          showToast(`已生成新邀请码 <strong class="font-code text-white">${escapeHtml(res.inviteCode.code)}</strong>（每日 ${Number(res.inviteCode.quota).toLocaleString()} 折算 Token）。`);
+          await loadAdminDashboard();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+      const suffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+      state.inviteCodes.unshift({ code: `ATLAS-2026-${suffix}`, quota, status: 'UNUSED', boundEmail: null });
+      renderAdmin();
+    }
+
+    async function revokeInviteCode(code) {
+      if (!IS_API_MODE) return;
+      try {
+        await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'REVOKE_INVITE', code })
+        });
+        showToast(`已作废邀请码 ${escapeHtml(code)}。`);
+        await loadAdminDashboard();
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    async function unfreezeUser(userId) {
+      if (!IS_API_MODE) return;
+      try {
+        await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'UNFREEZE_USER', userId })
+        });
+        showToast('已解封账号，今日提醒次数清零。');
+        await loadAdminDashboard();
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    async function boostUserQuota(userId) {
+      if (!IS_API_MODE) return;
+      try {
+        await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'BOOST_QUOTA', userId, amount: 25000 })
+        });
+        showToast('已为该账号追加 25,000 折算 Token 每日额度。');
+        await loadAdminDashboard();
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    function toggleProviderEditor(providerId) {
+      state.editingProvider = state.editingProvider === providerId ? null : providerId;
+      renderAdmin();
+    }
+
+    async function saveProviderConfig(e, providerId) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (!IS_API_MODE) {
+        showToast('离线文件模式下无法保存密钥，请先启动服务并访问 http://localhost:3000/admin。', true);
+        return;
+      }
+      const apiKey = document.getElementById(`provKey-${providerId}`)?.value.trim() || '';
+      const baseUrl = document.getElementById(`provUrl-${providerId}`)?.value.trim() || '';
+      const extra = {};
+      if (providerId === 'gemini') {
+        const sig = document.getElementById(`provSig-${providerId}`)?.value.trim() || '';
+        if (sig) extra.relaySignature = sig;
+      }
+      if (providerId === 'custom') {
+        const label = document.getElementById(`provLabel-${providerId}`)?.value.trim() || '';
+        const models = document.getElementById(`provModels-${providerId}`)?.value.trim() || '';
+        if (label) extra.label = label;
+        if (models) extra.models = models;
+      }
+
+      const submitBtn = e?.target?.querySelector?.('button[type="submit"]');
+      if (submitBtn) {
+        if (submitBtn.disabled) return;
+        submitBtn.disabled = true;
+        submitBtn.textContent = '保存中...';
+      }
+
+      try {
+        const res = await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'SAVE_PROVIDER_CONFIG',
+            provider: providerId,
+            apiKey,
+            baseUrl,
+            extra
+          })
+        });
+        state.providers = res.providers;
+        state.editingProvider = null;
+        showToast('已保存供应商配置，请点击「拉取模型列表」同步可用模型。');
+        renderAdmin();
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '保存并生效';
+        }
+      }
+    }
+
+    async function clearProviderConfig(providerId) {
+      if (!IS_API_MODE) return;
+      try {
+        const res = await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'CLEAR_PROVIDER_CONFIG', provider: providerId })
+        });
+        state.providers = res.providers;
+        state.editingProvider = null;
+        showToast('已清除该供应商的后台配置，请点击「拉取模型列表」同步。');
+        renderAdmin();
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    async function syncProviderModels() {
+      if (!IS_API_MODE) {
+        showToast('离线文件模式下无法拉取在线模型，请先启动服务。', true);
+        return;
+      }
+      const syncBtns = [
+        document.getElementById('syncModelsBtn'),
+        document.getElementById('syncModelsBtnModelsPage')
+      ].filter(Boolean);
+      if (syncBtns.some((b) => b.disabled)) return;
+      syncBtns.forEach((b) => {
+        b.disabled = true;
+        b.textContent = '拉取中...';
+      });
+      try {
+        const res = await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'REFRESH_MODELS' })
+        });
+        state.modelCatalog = res.modelCatalog || { models: [], errors: [], syncedAt: null, selectionConfigured: false, enabledCount: 0 };
+        syncModelDraftFromCatalog(true);
+        renderAdmin();
+        const models = state.modelCatalog.models || [];
+        const totalCount = models.length;
+        const enabledCount = models.filter((m) => m.enabled !== false).length;
+        const errs = state.modelCatalog.errors || [];
+        if (totalCount > 0 && errs.length === 0) {
+          showToast(
+            enabledCount === totalCount
+              ? `已从供应商实时拉取并发布 ${totalCount} 个模型。`
+              : `已拉取 ${totalCount} 个模型（当前保持发布已勾选的 ${enabledCount} 个，可在「模型管理与勾选」调整）。`
+          );
+        } else if (totalCount > 0 && errs.length > 0) {
+          const msg = errs.map((e) => `${e.label}: ${e.error}`).join('；');
+          showToast(`已拉取 ${totalCount} 个模型（已发布 ${enabledCount} 个）；部分供应商失败（${escapeHtml(msg)}）`, true);
+        } else if (errs.length > 0) {
+          const msg = errs.map((e) => `${e.label}: ${e.error}`).join('；');
+          showToast(`拉取模型失败：${escapeHtml(msg)}`, true);
+        } else {
+          showToast('尚未配置可用供应商密钥，未拉取到模型。', true);
+        }
+      } catch (err) {
+        showToast(`拉取模型失败：${escapeHtml(err.message)}`, true);
+      } finally {
+        syncBtns.forEach((b) => {
+          b.disabled = false;
+          b.textContent = '拉取模型列表';
+        });
+      }
+    }
+
+    function switchAdminTab(tab) {
+      state.activeTab = tab === 'models' ? 'models' : 'overview';
+      try {
+        history.replaceState(null, '', state.activeTab === 'models' ? '#models' : '#overview');
+      } catch {}
+      renderAdmin();
+    }
+
+    function setModelSearch(val) {
+      state.modelFilterSearch = String(val || '');
+      renderModelsManager();
+    }
+
+    function setModelProviderFilter(provider) {
+      state.modelFilterProvider = provider || 'all';
+      renderModelsManager();
+    }
+
+    function setModelStatusFilter(status) {
+      state.modelFilterStatus = ['all', 'enabled', 'disabled'].includes(status) ? status : 'all';
+      renderModelsManager();
+    }
+
+    function getFilteredModelsForManager() {
+      const models = state.modelCatalog?.models || [];
+      const query = state.modelFilterSearch.trim().toLowerCase();
+      return models.filter((m) => {
+        const isChecked = state.modelSelectionDraft.has(m.id);
+        if (state.modelFilterProvider !== 'all' && m.provider !== state.modelFilterProvider) {
+          return false;
+        }
+        if (state.modelFilterStatus === 'enabled' && !isChecked) {
+          return false;
+        }
+        if (state.modelFilterStatus === 'disabled' && isChecked) {
+          return false;
+        }
+        if (query) {
+          const haystack = `${m.id} ${m.label || ''} ${m.providerLabel || ''}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+    }
+
+    function toggleModelSelection(modelId, isChecked) {
+      if (!modelId) return;
+      if (isChecked) {
+        state.modelSelectionDraft.add(modelId);
+      } else {
+        state.modelSelectionDraft.delete(modelId);
+      }
+      state.modelSelectionDirty = true;
+      renderModelsManager();
+    }
+
+    function bulkToggleVisibleModels(enable) {
+      const visible = getFilteredModelsForManager();
+      if (visible.length === 0) return;
+      for (const m of visible) {
+        if (enable) {
+          state.modelSelectionDraft.add(m.id);
+        } else {
+          state.modelSelectionDraft.delete(m.id);
+        }
+      }
+      state.modelSelectionDirty = true;
+      renderModelsManager();
+    }
+
+    function bulkToggleProviderModels(provider, enable) {
+      const visible = getFilteredModelsForManager().filter((m) => m.provider === provider);
+      if (visible.length === 0) return;
+      for (const m of visible) {
+        if (enable) {
+          state.modelSelectionDraft.add(m.id);
+        } else {
+          state.modelSelectionDraft.delete(m.id);
+        }
+      }
+      state.modelSelectionDirty = true;
+      renderModelsManager();
+    }
+
+    function normalizeMultiplierValue(raw) {
+      const parsed = Number(raw);
+      if (!Number.isFinite(parsed) || parsed <= 0) return null;
+      return Math.round(Math.max(0.1, Math.min(50, parsed)) * 100) / 100;
+    }
+
+    function updateModelMultiplier(modelId, rawVal, commit = false) {
+      if (!modelId) return;
+      const parsed = normalizeMultiplierValue(rawVal);
+      if (parsed !== null) {
+        state.modelMultipliersDraft.set(modelId, parsed);
+        state.modelSelectionDirty = true;
+      }
+      if (commit) {
+        const inputEl = Array.from(document.querySelectorAll('[data-multiplier-id]')).find(
+          (el) => el.dataset.multiplierId === modelId
+        );
+        if (inputEl && parsed !== null) {
+          inputEl.value = String(parsed);
+        } else if (inputEl && parsed === null) {
+          const fallback = state.modelMultipliersDraft.get(modelId) ?? 1;
+          inputEl.value = String(fallback);
+        }
+      }
+      const dirtyHint = document.getElementById('modelsDirtyHint');
+      if (dirtyHint) dirtyHint.classList.toggle('hidden', !state.modelSelectionDirty);
+      const saveBtn = document.getElementById('saveModelsBtn');
+      const models = state.modelCatalog?.models || [];
+      const draftEnabledCount = models.filter((m) => state.modelSelectionDraft.has(m.id)).length;
+      if (saveBtn && !saveBtn.disabled) {
+        saveBtn.textContent = state.modelSelectionDirty
+          ? `保存勾选与倍率 (${draftEnabledCount})`
+          : '保存勾选与倍率';
+      }
+    }
+
+    async function saveDefaultTokenBudget() {
+      const input = document.getElementById('defaultTokenBudgetInput');
+      const parsed = Math.round(Number(input?.value || 0));
+      if (!Number.isFinite(parsed) || parsed < 5000 || parsed > 10000000) {
+        showToast('默认每日折算 Token 限额须在 5,000 至 10,000,000 之间。', true);
+        return;
+      }
+      if (!IS_API_MODE) {
+        state.defaultDailyTokenBudget = parsed;
+        if (input) delete input.dataset.dirty;
+        renderModelsManager();
+        showToast(`离线演练：已更新默认每日限额为 ${parsed.toLocaleString()} Token。`);
+        return;
+      }
+      const btn = document.getElementById('saveDefaultBudgetBtn');
+      if (btn) {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = '保存中...';
+      }
+      try {
+        const res = await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'SAVE_DEFAULT_TOKEN_BUDGET', budget: parsed })
+        });
+        state.defaultDailyTokenBudget = res.defaultDailyTokenBudget;
+        if (input) delete input.dataset.dirty;
+        renderModelsManager();
+        showToast(`默认每日折算 Token 限额已更新为 ${Number(res.defaultDailyTokenBudget).toLocaleString()}。`);
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '保存默认限额';
+        }
+      }
+    }
+
+    async function saveModelSelection() {
+      const modelIds = Array.from(state.modelSelectionDraft);
+      const multipliers = Object.fromEntries(state.modelMultipliersDraft);
+      if (!IS_API_MODE) {
+        const enabledSet = new Set(modelIds);
+        state.modelCatalog.models = (state.modelCatalog.models || []).map((m) => ({
+          ...m,
+          tokenMultiplier: state.modelMultipliersDraft.get(m.id) ?? m.tokenMultiplier ?? 1,
+          enabled: enabledSet.has(m.id)
+        }));
+        state.modelCatalog.selectionConfigured = true;
+        state.modelCatalog.enabledCount = modelIds.length;
+        syncModelDraftFromCatalog(true);
+        renderAdmin();
+        showToast(`离线演练：已保存勾选 ${modelIds.length} 个模型与对应倍率。`);
+        return;
+      }
+
+      const btn = document.getElementById('saveModelsBtn');
+      if (btn) {
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.textContent = '保存中...';
+      }
+      try {
+        const res = await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'SAVE_MODEL_SETTINGS', modelIds, multipliers })
+        });
+        state.modelCatalog = res.modelCatalog || state.modelCatalog;
+        syncModelDraftFromCatalog(true);
+        renderAdmin();
+        const total = (state.modelCatalog.models || []).length;
+        const enabledCount = (state.modelCatalog.models || []).filter((m) => m.enabled !== false).length;
+        showToast(`已保存模型勾选与倍率：当前对学生端发布 ${enabledCount} / ${total} 个模型。`);
+      } catch (err) {
+        showToast(`保存失败：${escapeHtml(err.message)}`, true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '保存勾选与倍率';
+        }
+      }
+    }
+
+    function renderModelsManager() {
+      const models = state.modelCatalog?.models || [];
+      const errors = state.modelCatalog?.errors || [];
+      const totalCount = models.length;
+      const draftEnabledCount = models.filter((m) => state.modelSelectionDraft.has(m.id)).length;
+      const publishedCount = models.filter((m) => m.enabled !== false).length;
+
+      const budgetLabel = document.getElementById('defaultTokenBudgetLabel');
+      const budgetInput = document.getElementById('defaultTokenBudgetInput');
+      if (budgetLabel) {
+        budgetLabel.textContent = Number(state.defaultDailyTokenBudget || 50000).toLocaleString();
+      }
+      if (budgetInput && !budgetInput.dataset.dirty && document.activeElement !== budgetInput) {
+        budgetInput.value = String(state.defaultDailyTokenBudget || 50000);
+      }
+
+      const tabBadge = document.getElementById('tabModelsCountBadge');
+      if (tabBadge) {
+        tabBadge.textContent = `${publishedCount} / ${totalCount}`;
+      }
+
+      const dirtyHint = document.getElementById('modelsDirtyHint');
+      if (dirtyHint) {
+        dirtyHint.classList.toggle('hidden', !state.modelSelectionDirty);
+      }
+
+      const saveBtn = document.getElementById('saveModelsBtn');
+      if (saveBtn && !saveBtn.disabled) {
+        saveBtn.textContent = state.modelSelectionDirty
+          ? `保存勾选与倍率 (${draftEnabledCount})`
+          : '保存勾选与倍率';
+      }
+
+      const summaryEl = document.getElementById('modelSelectionSummary');
+      if (summaryEl) {
+        const syncText = state.modelCatalog?.syncedAt
+          ? `同步于 ${new Date(state.modelCatalog.syncedAt).toLocaleString('zh-CN', { hour12: false })}`
+          : '尚未拉取上游列表';
+        summaryEl.textContent = `已勾选 ${draftEnabledCount} / 共 ${totalCount} 个模型（当前线上已发布 ${publishedCount} 个 · ${syncText}）`;
+      }
+
+      document.querySelectorAll('[data-model-status]').forEach((btn) => {
+        const active = btn.dataset.modelStatus === state.modelFilterStatus;
+        btn.classList.toggle('bg-[#13161B]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('font-medium', active);
+        btn.classList.toggle('text-[#5E6670]', !active);
+      });
+
+      const providerOrder = ['gemini', 'deepseek', 'openai', 'anthropic', 'custom'];
+      const providerCounts = new Map();
+      const providerLabels = new Map();
+      for (const m of models) {
+        const cur = providerCounts.get(m.provider) || { total: 0, checked: 0 };
+        cur.total += 1;
+        if (state.modelSelectionDraft.has(m.id)) cur.checked += 1;
+        providerCounts.set(m.provider, cur);
+        if (!providerLabels.has(m.provider)) providerLabels.set(m.provider, m.providerLabel || m.provider);
+      }
+
+      if (state.modelFilterProvider !== 'all' && !providerCounts.has(state.modelFilterProvider)) {
+        state.modelFilterProvider = 'all';
+      }
+
+      const providerFiltersEl = document.getElementById('modelProviderFilters');
+      if (providerFiltersEl) {
+        const providersSorted = Array.from(providerCounts.keys()).sort((a, b) => {
+          const ia = providerOrder.indexOf(a);
+          const ib = providerOrder.indexOf(b);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+        const pills = [
+          `<button type="button" data-filter-provider="all" onclick="setModelProviderFilter(this.dataset.filterProvider)" class="px-2.5 py-1 rounded-[3px] text-xs border transition-colors ${
+            state.modelFilterProvider === 'all'
+              ? 'bg-[#13161B] border-[#13161B] text-white font-medium'
+              : 'bg-[#FAFAF8] border-[#DCDCD8] text-[#5E6670] hover:text-[#1A1D21]'
+          }">全部供应商 (${totalCount})</button>`,
+          ...providersSorted.map((prov) => {
+            const c = providerCounts.get(prov);
+            const active = state.modelFilterProvider === prov;
+            return `<button type="button" data-filter-provider="${escapeHtml(prov)}" onclick="setModelProviderFilter(this.dataset.filterProvider)" class="px-2.5 py-1 rounded-[3px] text-xs border transition-colors ${
+              active
+                ? 'bg-[#13161B] border-[#13161B] text-white font-medium'
+                : 'bg-[#FAFAF8] border-[#DCDCD8] text-[#5E6670] hover:text-[#1A1D21]'
+            }">${escapeHtml(providerLabels.get(prov))} (${c.checked}/${c.total})</button>`;
+          })
+        ];
+        providerFiltersEl.innerHTML = pills.join('');
+      }
+
+      const errBox = document.getElementById('modelFetchErrorsBox');
+      if (errBox) {
+        if (errors.length > 0) {
+          errBox.classList.remove('hidden');
+          errBox.classList.add('flex');
+          errBox.innerHTML = errors
+            .map(
+              (e) =>
+                `<span class="px-2.5 py-1 rounded-[2px] border border-[#EBCBCB] bg-[#FDF6F6] text-[#C93B3B] text-xs">${escapeHtml(e.label)}：${escapeHtml(e.error)}</span>`
+            )
+            .join('');
+        } else {
+          errBox.classList.add('hidden');
+          errBox.classList.remove('flex');
+          errBox.innerHTML = '';
+        }
+      }
+
+      const groupsEl = document.getElementById('modelGroupsContainer');
+      if (!groupsEl) return;
+
+      if (totalCount === 0) {
+        groupsEl.innerHTML = `
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-8 text-center space-y-2">
+            <div class="text-sm font-semibold text-[#1A1D21]">暂无已同步的模型目录</div>
+            <p class="text-xs text-[#5E6670]">请先在「数据总览与风控」配置至少一个供应商 API Key，然后点击上方「拉取模型列表」。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = getFilteredModelsForManager();
+      if (filtered.length === 0) {
+        groupsEl.innerHTML = `
+          <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-8 text-center text-xs text-[#5E6670]">
+            当前筛选条件下没有匹配的模型。可清空搜索关键词或切换筛选状态。
+          </div>
+        `;
+        return;
+      }
+
+      const grouped = new Map();
+      for (const m of filtered) {
+        if (!grouped.has(m.provider)) {
+          grouped.set(m.provider, { provider: m.provider, label: m.providerLabel || m.provider, items: [] });
+        }
+        grouped.get(m.provider).items.push(m);
+      }
+
+      const groupsSorted = Array.from(grouped.values()).sort((a, b) => {
+        const ia = providerOrder.indexOf(a.provider);
+        const ib = providerOrder.indexOf(b.provider);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      groupsEl.innerHTML = groupsSorted
+        .map((group) => {
+          const checkedInGroup = group.items.filter((m) => state.modelSelectionDraft.has(m.id)).length;
+          const cardsHtml = group.items
+            .map((m) => {
+              const checked = state.modelSelectionDraft.has(m.id);
+              const showIdSub = m.label && m.label !== m.id;
+              const draftMult = state.modelMultipliersDraft.get(m.id) ?? m.tokenMultiplier ?? 1;
+              return `
+                <div class="flex items-start justify-between gap-3 p-3 rounded-[3px] border transition-colors ${
+                  checked
+                    ? 'border-[#4C82B6] bg-[#EBF2F8]/55'
+                    : 'border-[#DCDCD8] bg-white hover:border-[#939BA4]'
+                }">
+                  <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      data-model-id="${escapeHtml(m.id)}"
+                      ${checked ? 'checked' : ''}
+                      onchange="toggleModelSelection(this.dataset.modelId, this.checked)"
+                      class="mt-0.5 accent-[#2D6094] shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <div class="text-xs font-medium text-[#1A1D21] break-all">${escapeHtml(showIdSub ? m.label : m.id)}</div>
+                      ${
+                        showIdSub
+                          ? `<div class="text-[11px] font-code text-[#5E6670] break-all mt-0.5">${escapeHtml(m.id)}</div>`
+                          : ''
+                      }
+                    </div>
+                  </label>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${
+                      m.supportsReasoning
+                        ? '<span class="px-1.5 py-0.5 rounded-[2px] bg-[#F2F1EE] border border-[#DCDCD8] text-[10px] text-[#5E6670]">推理</span>'
+                        : ''
+                    }
+                    <span class="text-[11px] text-[#5E6670]">倍率</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0.1"
+                      max="50"
+                      aria-label="模型计费倍率"
+                      data-multiplier-id="${escapeHtml(m.id)}"
+                      value="${escapeHtml(draftMult)}"
+                      oninput="updateModelMultiplier(this.dataset.multiplierId, this.value, false)"
+                      onchange="updateModelMultiplier(this.dataset.multiplierId, this.value, true)"
+                      class="w-16 px-1.5 py-0.5 text-xs font-code text-right bg-white border border-[#DCDCD8] rounded-[2px] text-[#1A1D21] focus:border-[#4C82B6] focus:outline-none tabular-nums"
+                    />
+                    <span class="text-[11px] font-code text-[#5E6670]">×</span>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          return `
+            <div class="bg-white border border-[#DCDCD8] rounded-[4px] overflow-hidden">
+              <div class="px-5 py-3.5 bg-[#FAFAF8] border-b border-[#DCDCD8] flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <h3 class="rule-title text-sm font-bold text-[#1A1D21]">${escapeHtml(group.label)}</h3>
+                  <span class="text-xs text-[#5E6670] tabular-nums">已勾选 ${checkedInGroup} / ${group.items.length}</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    data-provider="${escapeHtml(group.provider)}"
+                    onclick="bulkToggleProviderModels(this.dataset.provider, true)"
+                    class="px-2.5 py-1 bg-white border border-[#DCDCD8] hover:border-[#4C82B6] text-[#1A1D21] rounded-[3px] transition-colors"
+                  >
+                    全选本组
+                  </button>
+                  <button
+                    type="button"
+                    data-provider="${escapeHtml(group.provider)}"
+                    onclick="bulkToggleProviderModels(this.dataset.provider, false)"
+                    class="px-2.5 py-1 bg-white border border-[#DCDCD8] hover:border-[#C93B3B] text-[#5E6670] hover:text-[#C93B3B] rounded-[3px] transition-colors"
+                  >
+                    取消本组
+                  </button>
+                </div>
+              </div>
+              <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                ${cardsHtml}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function resetDailyCircuit() {
+      if (!IS_API_MODE) return;
+      try {
+        await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'RESET_CIRCUIT' })
+        });
+        showToast('已重置今日全站熔断标志。');
+        await loadAdminDashboard();
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    function exportCasCsvReport() {
+      if (IS_API_MODE) {
+        window.location.href = '/api/admin/export';
+        return;
+      }
+      showToast('离线演练模式请在部署服务端后导出实时 CSV 报表。');
+    }
+
+    async function saveSystemPrompt() {
+      if (!IS_API_MODE) {
+        showToast('离线文件模式下无法保存系统提示词，请先启动服务。', true);
+        return;
+      }
+      const editor = document.getElementById('systemPromptEditor');
+      try {
+        const res = await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'SAVE_SYSTEM_PROMPT', value: editor.value })
+        });
+        state.systemPrompt = res.systemPrompt;
+        delete editor.dataset.dirty;
+        renderSystemPromptEditor(true);
+        showToast('系统提示词已保存并生效。');
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    async function resetSystemPrompt() {
+      if (!IS_API_MODE) return;
+      try {
+        const res = await apiRequest('/api/admin', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'RESET_SYSTEM_PROMPT' })
+        });
+        const editor = document.getElementById('systemPromptEditor');
+        if (editor) delete editor.dataset.dirty;
+        state.systemPrompt = res.systemPrompt;
+        renderSystemPromptEditor(true);
+        showToast('已恢复默认系统提示词。');
+      } catch (err) {
+        showToast(escapeHtml(err.message), true);
+      }
+    }
+
+    function renderSystemPromptEditor(force = false) {
+      const editor = document.getElementById('systemPromptEditor');
+      const status = document.getElementById('systemPromptStatus');
+      if (!editor || !status) return;
+      if (!state.systemPrompt) return;
+      if (force || (!editor.dataset.dirty && document.activeElement !== editor)) {
+        editor.value = state.systemPrompt.value;
+      }
+      status.textContent = state.systemPrompt.isDefault ? '当前使用默认值' : '当前使用后台自定义值';
+    }
+
+    function renderAdmin() {
+      renderSystemPromptEditor();
+      const adminLockPanel = document.getElementById('adminLockPanel');
+      const adminDashboardContent = document.getElementById('adminDashboardContent');
+      const adminLockBtn = document.getElementById('adminLockBtn');
+      const adminExportBtn = document.getElementById('adminExportBtn');
+      const tabOverviewEl = document.getElementById('adminTabOverview');
+      const tabModelsEl = document.getElementById('adminTabModels');
+      const tabBtnOverview = document.getElementById('tabBtn-overview');
+      const tabBtnModels = document.getElementById('tabBtn-models');
+
+      if (IS_API_MODE) {
+        adminLockPanel.classList.toggle('hidden', state.isAdmin);
+        adminDashboardContent.classList.toggle('hidden', !state.isAdmin);
+        adminLockBtn.classList.toggle('hidden', !state.isAdmin);
+        adminExportBtn.classList.toggle('hidden', !state.isAdmin);
+      }
+
+      const isModelsTab = state.activeTab === 'models';
+      if (tabOverviewEl && tabModelsEl) {
+        tabOverviewEl.classList.toggle('hidden', isModelsTab);
+        tabModelsEl.classList.toggle('hidden', !isModelsTab);
+      }
+      if (tabBtnOverview && tabBtnModels) {
+        tabBtnOverview.classList.toggle('border-[#4C82B6]', !isModelsTab);
+        tabBtnOverview.classList.toggle('text-[#1A1D21]', !isModelsTab);
+        tabBtnOverview.classList.toggle('font-semibold', !isModelsTab);
+        tabBtnOverview.classList.toggle('border-transparent', isModelsTab);
+        tabBtnOverview.classList.toggle('text-[#5E6670]', isModelsTab);
+
+        tabBtnModels.classList.toggle('border-[#4C82B6]', isModelsTab);
+        tabBtnModels.classList.toggle('text-[#1A1D21]', isModelsTab);
+        tabBtnModels.classList.toggle('font-semibold', isModelsTab);
+        tabBtnModels.classList.toggle('border-transparent', !isModelsTab);
+        tabBtnModels.classList.toggle('text-[#5E6670]', !isModelsTab);
+      }
+      renderModelsManager();
+
+      const providerPanel = document.getElementById('providerStatusPanel');
+      const providerListEl = document.getElementById('providerStatusList');
+      const resetCircuitBtn = document.getElementById('resetCircuitBtn');
+      if (state.isAdmin && providerPanel && providerListEl) {
+        providerPanel.classList.remove('hidden');
+        providerListEl.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
+        providerListEl.innerHTML = state.providers
+          .map((p) => {
+            const isEditing = state.editingProvider === p.id;
+            const sourceText = p.source === 'db' ? '已配置 · 后台' : p.source === 'env' ? '已配置 · .env' : '未配置';
+            const extraFields =
+              p.id === 'gemini'
+                ? `
+                  <div>
+                    <label class="block text-[11px] text-[#5E6670] mb-1">Cloudflare 中继签名（直连留空）</label>
+                    <input type="password" id="provSig-${p.id}" placeholder="${p.extra?.relaySignatureMasked ? '已配置：' + escapeHtml(p.extra.relaySignatureMasked) : '可选 X-Internal-Auth'}" class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
+                  </div>
+                `
+                : p.id === 'custom'
+                  ? `
+                    <div>
+                      <label class="block text-[11px] text-[#5E6670] mb-1">显示名称</label>
+                      <input type="text" id="provLabel-${p.id}" value="${escapeHtml(p.extra?.label || 'Custom OpenAI')}" class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs bg-white focus:border-[#4C82B6] focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] text-[#5E6670] mb-1">自定义模型倍率（如 qwen-plus:1,qwen-max:5）</label>
+                      <input type="text" id="provModels-${p.id}" value="${escapeHtml(p.extra?.models || 'custom-model:1')}" class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
+                    </div>
+                  `
+                  : '';
+
+            return `
+              <div class="p-3.5 rounded-[3px] border border-[#DCDCD8] bg-[#FAFAF8] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-[#1A1D21] truncate">${escapeHtml(p.label)}</div>
+                    <div class="text-[11px] font-code text-[#5E6670] truncate">${p.keyMasked ? 'Key: ' + escapeHtml(p.keyMasked) : '未填入密钥'}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="px-2 py-0.5 rounded-[2px] text-[11px] ${
+                      p.configured ? 'bg-[#EBF2F8] text-[#2D6094] font-medium' : 'bg-white border border-[#DCDCD8] text-[#5E6670]'
+                    }">
+                      ${sourceText}
+                    </span>
+                    <button type="button" onclick="toggleProviderEditor('${escapeHtml(p.id)}')" class="px-2 py-0.5 border border-[#DCDCD8] bg-white hover:border-[#1A1D21] rounded-[2px] text-[11px] text-[#1A1D21]">
+                      ${isEditing ? '收起' : '配置'}
+                    </button>
+                  </div>
+                </div>
+
+                ${
+                  isEditing
+                    ? `
+                      <form onsubmit="saveProviderConfig(event, '${escapeHtml(p.id)}')" class="pt-2.5 border-t border-[#ECECE8] space-y-2.5">
+                        <div>
+                          <label class="block text-[11px] text-[#5E6670] mb-1">API Key（留空则保留现有密钥）</label>
+                          <input type="password" id="provKey-${p.id}" placeholder="输入新的 API Key" class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
+                        </div>
+                        <div>
+                          <label class="block text-[11px] text-[#5E6670] mb-1">Base URL</label>
+                          <input type="text" id="provUrl-${p.id}" value="${escapeHtml(p.baseUrl || '')}" placeholder="https://..." class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
+                        </div>
+                        ${extraFields}
+                        <div class="flex items-center justify-between gap-2 pt-1">
+                          ${
+                            p.source === 'db'
+                              ? `<button type="button" onclick="clearProviderConfig('${escapeHtml(p.id)}')" class="text-[11px] text-[#C93B3B] hover:underline">清除后台配置</button>`
+                              : '<span></span>'
+                          }
+                          <button type="submit" class="px-3.5 py-1.5 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors">
+                            保存并生效
+                          </button>
+                        </div>
+                      </form>
+                    `
+                    : ''
+                }
+              </div>
+            `;
+          })
+          .join('');
+        const circuitText = document.getElementById('circuitStatusText');
+        if (circuitText && state.circuit) {
+          circuitText.textContent = state.circuit.isTripped
+            ? '全站已触发每日熔断'
+            : `今日全站 Token：${state.circuit.totalTokens.toLocaleString()} / ${state.circuit.globalLimit.toLocaleString()}`;
+          resetCircuitBtn.classList.toggle('hidden', !state.circuit.isTripped);
+        }
+
+        const syncedMeta = document.getElementById('syncedModelsMeta');
+        const syncedList = document.getElementById('syncedModelsList');
+        if (syncedMeta && syncedList) {
+          const cat = state.modelCatalog || { models: [], errors: [], syncedAt: null };
+          const allModels = cat.models || [];
+          const enabledModels = allModels.filter((m) => m.enabled !== false);
+          const timeText = cat.syncedAt
+            ? `上次同步：${new Date(cat.syncedAt).toLocaleString('zh-CN', { hour12: false })}（已启用 ${enabledModels.length} / 共 ${allModels.length} 个）`
+            : '尚未点击「拉取模型列表」同步';
+          syncedMeta.textContent = timeText;
+
+          const modelBadges = enabledModels.map(
+            (m) => `<span class="accent-tag font-code">${escapeHtml(m.id)} <span class="text-[#5E6670] font-sans">(${escapeHtml(m.providerLabel)} · ${m.tokenMultiplier ?? 1}×)</span></span>`
+          );
+          const errorBadges = (cat.errors || []).map(
+            (e) => `<span class="px-2.5 py-1 rounded-[2px] border border-[#EBCBCB] bg-[#FDF6F6] text-[#C93B3B] text-xs">${escapeHtml(e.label)}：${escapeHtml(e.error)}</span>`
+          );
+          if (modelBadges.length || errorBadges.length) {
+            syncedList.innerHTML = [...modelBadges, ...errorBadges].join('');
+          } else if (allModels.length > 0) {
+            syncedList.innerHTML = '<span class="text-xs text-[#C93B3B]">已拉取 ' + allModels.length + ' 个模型，但当前未勾选任何对学生开放的模型，请点击右侧「去勾选模型」。</span>';
+          } else {
+            syncedList.innerHTML = '<span class="text-xs text-[#5E6670]">暂无已发布的可用模型。</span>';
+          }
+        }
+      }
+
+      const pendingCount = state.appealQueue.filter((a) => a.status === 'PENDING').length;
+      const totalFeedback = state.stats.likes + state.stats.dislikes;
+      const satPct = totalFeedback > 0 ? ((state.stats.likes / totalFeedback) * 100).toFixed(1) : '100.0';
+      document.getElementById('stat-users').textContent = `${state.stats.totalUsers} 人`;
+      document.getElementById('stat-requests').textContent = `${state.stats.totalRequests.toLocaleString()} 次`;
+      document.getElementById('stat-tokens').textContent = state.stats.totalTokens.toLocaleString();
+      document.getElementById('stat-satisfaction').textContent = `${satPct}%`;
+      document.getElementById('stat-feedback-detail').textContent =
+        `有帮助 ${state.stats.likes} 次 · 不太行 ${state.stats.dislikes} 次`;
+      document.getElementById('stat-pending-appeals').textContent = `${pendingCount} 条`;
+
+      document.getElementById('whitelistTagsDisplay').innerHTML = state.academicWhitelist
+        .map(
+          (t) => `
+            <span class="accent-tag">
+              <span>${escapeHtml(t)}</span>
+              <button type="button" onclick="removeWhitelistTerm('${escapeHtml(t)}')" class="text-[#5E6670] hover:text-[#C93B3B]" aria-label="移除词条">×</button>
+            </span>
+          `
+        )
+        .join('');
+
+      const queueEl = document.getElementById('appealQueueContainer');
+      if (state.appealQueue.length === 0) {
+        queueEl.innerHTML = '<div class="p-6 text-xs text-[#5E6670]">暂无误判申诉记录。</div>';
+      } else {
+        queueEl.innerHTML = state.appealQueue
+          .map((item) => {
+            const isPending = item.status === 'PENDING';
+            const whitelistInputHtml =
+              isPending && IS_API_MODE
+                ? `
+                  <input
+                    type="text"
+                    id="whitelistInput-${escapeHtml(item.id)}"
+                    placeholder="可选：加入学科白名单词条"
+                    class="px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs text-[#1A1D21] focus:border-[#4C82B6] focus:outline-none w-44"
+                  />
+                `
+                : '';
+
+            return `
+              <div class="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 ${isPending ? 'bg-white' : 'bg-[#FAFAF8]'}">
+                <div class="space-y-2.5 flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="font-code font-medium text-[#1A1D21]">${escapeHtml(item.userEmail)}</span>
+                    <span class="px-2 py-0.5 rounded-[2px] text-[11px] bg-[#FDF6F6] text-[#C93B3B] border border-[#EBCBCB]">
+                      ${escapeHtml(item.category)}
+                    </span>
+                    <span class="text-[#5E6670]">${escapeHtml(item.time)}</span>
+                  </div>
+
+                  <div class="text-xs text-[#5E6670]">
+                    <span class="font-medium text-[#1A1D21]">同学说明：</span>${escapeHtml(item.studentNote)}
+                  </div>
+
+                  <div class="p-3 rounded-[3px] border text-xs leading-relaxed ${
+                    item.promptSnippet
+                      ? 'bg-[#F2F1EE] border-[#DCDCD8] text-[#1A1D21]'
+                      : 'bg-white border-dashed border-[#DCDCD8] text-[#5E6670]'
+                  }">
+                    ${
+                      item.promptSnippet
+                        ? escapeHtml(item.promptSnippet)
+                        : '<span class="font-code text-[11px] text-[#2D6094] mr-1.5">NULL</span> 已处理完毕，原话已清空。'
+                    }
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+                  ${
+                    isPending
+                      ? `
+                        ${whitelistInputHtml}
+                        <button type="button" onclick="resolveAppealItem('${escapeHtml(item.id)}', 'APPROVED')" class="px-4 py-2 bg-[#13161B] hover:bg-[#2D6094] text-white font-medium rounded-[3px] transition-colors">
+                          通过申诉
+                        </button>
+                        <button type="button" onclick="resolveAppealItem('${escapeHtml(item.id)}', 'REJECTED')" class="px-4 py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] font-medium rounded-[3px] transition-colors">
+                          维持拦截
+                        </button>
+                      `
+                      : `<span class="px-3 py-1.5 rounded-[3px] border text-xs font-medium ${
+                          item.status === 'APPROVED'
+                            ? 'bg-[#EBF2F8] border-[#4C82B6] text-[#2D6094]'
+                            : 'bg-[#F2F1EE] border-[#DCDCD8] text-[#5E6670]'
+                        }">
+                          ${item.status === 'APPROVED' ? '已通过，原话已删' : '已驳回，原话已删'}
+                        </span>`
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      document.getElementById('domainListContainer').innerHTML = state.allowedDomains
+        .map(
+          (d) => `
+            <div class="flex items-center justify-between px-3.5 py-2.5 text-xs">
+              <span class="font-code font-medium text-[#1A1D21]">@${escapeHtml(d)}</span>
+              <button type="button" onclick="removeAllowedDomain('${escapeHtml(d)}')" class="text-[#C93B3B] hover:underline">
+                移除
+              </button>
+            </div>
+          `
+        )
+        .join('');
+
+      const inviteListEl = document.getElementById('inviteListContainer');
+      if (state.inviteCodes.length === 0) {
+        inviteListEl.innerHTML = '<div class="px-3.5 py-3 text-xs text-[#5E6670]">暂无邀请码记录。</div>';
+      } else {
+        inviteListEl.innerHTML = state.inviteCodes
+          .map(
+            (c) => `
+              <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+                <div class="min-w-0">
+                  <div class="font-code font-medium text-[#1A1D21]">${escapeHtml(c.code)}</div>
+                  <div class="text-[11px] text-[#5E6670] truncate">
+                    ${c.status === 'BOUND' ? `已绑定 ${escapeHtml(c.boundEmail)}` : `每日 ${Number(c.quota).toLocaleString()} Token`}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${
+                    c.status === 'UNUSED' && IS_API_MODE
+                      ? `<button type="button" onclick="revokeInviteCode('${escapeHtml(c.code)}')" class="text-[11px] text-[#5E6670] hover:text-[#C93B3B]">作废</button>`
+                      : ''
+                  }
+                  <span class="px-2 py-0.5 rounded-[2px] text-[11px] ${
+                    c.status === 'BOUND'
+                      ? 'bg-[#F2F1EE] text-[#5E6670]'
+                      : c.status === 'REVOKED'
+                        ? 'bg-[#FDF6F6] text-[#C93B3B]'
+                        : 'bg-[#EBF2F8] text-[#2D6094] font-medium'
+                  }">
+                    ${c.status === 'BOUND' ? '已绑定' : c.status === 'REVOKED' ? '已作废' : '可用'}
+                  </span>
+                </div>
+              </div>
+            `
+          )
+          .join('');
+      }
+
+      const riskEl = document.getElementById('userRiskContainer');
+      if (state.usersList.length === 0) {
+        riskEl.innerHTML = '<div class="p-4 bg-[#FAFAF8] border border-[#DCDCD8] rounded-[3px] text-xs text-[#5E6670]">暂无已绑定同学账号。</div>';
+      } else {
+        riskEl.innerHTML = state.usersList
+          .map((u) => {
+            const pct =
+              typeof u.remainingPercent === 'number'
+                ? u.remainingPercent
+                : u.dailyQuota > 0
+                  ? Math.round(Math.max(0, Math.min(100, ((u.dailyQuota - u.usedToday) / u.dailyQuota) * 100)) * 10) / 10
+                  : 0;
+            return `
+              <div class="p-4 bg-[#FAFAF8] border border-[#DCDCD8] rounded-[3px] space-y-3 text-xs">
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#ECECE8]">
+                  <span class="font-code font-medium text-[#1A1D21] truncate">${escapeHtml(u.email)}</span>
+                  <span class="px-2 py-0.5 rounded-[2px] text-[11px] shrink-0 ${
+                    u.status === 'FROZEN'
+                      ? 'bg-[#FDF6F6] text-[#C93B3B] border border-[#EBCBCB]'
+                      : 'bg-[#EBF2F8] text-[#2D6094] font-medium'
+                  }">
+                    ${u.status === 'FROZEN' ? '已冻结' : '正常'}
+                  </span>
+                </div>
+                <div class="flex justify-between text-[#5E6670] gap-2">
+                  <span>今日提醒：<strong class="text-[#1A1D21]">${u.strikeCountToday} / 3</strong></span>
+                  <span class="tabular-nums text-right">剩余 <strong class="text-[#1A1D21]">${pct}%</strong> <span class="font-code text-[11px]">(${Number(u.usedToday).toLocaleString()} / ${Number(u.dailyQuota).toLocaleString()})</span></span>
+                </div>
+                <div class="pt-1 grid grid-cols-2 gap-2">
+                  <button type="button" onclick="unfreezeUser('${escapeHtml(u.id)}')" class="py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] font-medium rounded-[3px] transition-colors">
+                    解封并清零
+                  </button>
+                  <button type="button" onclick="boostUserQuota('${escapeHtml(u.id)}')" class="py-2 bg-[#13161B] hover:bg-[#2D6094] text-white font-medium rounded-[3px] transition-colors">
+                    追加 +25,000 Token
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initAdminPage);
+  </script>
+</body>
+</html>

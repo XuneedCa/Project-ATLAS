@@ -1,0 +1,124 @@
+// ATLAS 数据库模型定义 (SQLite + Prisma ORM)
+// 核心原则：Privacy by Design（平时绝不落盘任何同学的聊天正文与高危违规原文）
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 1. 邮箱域名白名单表（供前端渲染 @域名 下拉菜单，后端强制双重校验）
+model AllowedDomain {
+  id          String   @id @default(cuid())
+  domain      String   @unique // 例如 "school.edu.cn", "student.ib.org"
+  description String?          // 备注，如 "校内学生主邮箱"
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+// 2. 邀请码表（与学生账号 1:1 永久绑定，激活后不可二次使用）
+model InviteCode {
+  id           String    @id @default(cuid())
+  code         String    @unique // 例如 "ATLAS-2026-X9F2"
+  initialQuota Int       @default(50000) // 预设每日折算 Token 限额
+  validDays    Int       @default(180) // 有效天数
+  status       String    @default("UNUSED") // UNUSED | BOUND | REVOKED
+  batchNote    String?   // 批次说明，如 "IB DP1 物理组"
+  boundUserId  String?   @unique
+  boundUser    User?     @relation(fields: [boundUserId], references: [id])
+  boundAt      DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+// 3. 学生账号表（绑定白名单邮箱与唯一邀请码，含单设备锁与违规计数）
+model User {
+  id               String       @id @default(cuid())
+  email            String       @unique // 完整白名单邮箱
+  passwordDigest   String       // 密码哈希摘要
+  inviteCode       InviteCode?
+  dailyQuota       Int          @default(50000) // 每日折算 Token 上限
+  usedToday        Int          @default(0)     // 当日已消耗折算 Token
+  strikeCountToday Int          @default(0) // 当日触发内容安全拦截次数，满 3 次自动冻结
+  status           String       @default("ACTIVE") // ACTIVE | FROZEN | BANNED
+  frozenUntil      DateTime?    // 自动冻结到期时间
+  lastResetDate    String       @default("") // YYYY-MM-DD (UTC+8) 最近一次日配额与违规计数重置日期
+  activeSessionId  String?      // 单设备会话锁标识
+  expiresAt        DateTime     // 账号有效期
+  createdAt        DateTime     @default(now())
+  usageLogs        UsageLog[]
+  appeals          AppealQueue[]
+}
+
+// 4. 邮箱验证码表（遵循“先验邀请码与域名白名单，再发验证码”防刷原则）
+model EmailVerification {
+  id        String   @id @default(cuid())
+  email     String
+  code      String   // 6 位数字验证码
+  purpose   String   // REGISTER | RESET_PASSWORD
+  expiresAt DateTime // 5 分钟有效
+  createdAt DateTime @default(now())
+
+  @@index([email, purpose])
+}
+
+// 5. 脱敏调用流水表（严禁包含聊天正文，支撑 CAS 成果汇报与好评率统计）
+model UsageLog {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  provider      String   @default("gemini") // gemini | deepseek | openai | anthropic | custom
+  model         String   // gemini-2.5-flash | deepseek-chat | gpt-4o-mini | ...
+  tokens        Int      @default(0)
+  quotaCost     Int      @default(0) // 本次实际消耗的折算 Token（tokens × 模型倍率）
+  status        String   // SUCCESS | BLOCKED | ERROR
+  blockCategory String?  // NONE | POLITICS | PORN_GAMBLE_DRUG | ILLEGAL | CHEATING
+  feedback      String   @default("NONE") // NONE | LIKE | DISLIKE
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+// 6. 误报申诉人工审核队列表（仅当同学主动点击 👎 申诉时入列，管理员裁决后自动清空文本）
+model AppealQueue {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+  usageLogId    String    @unique
+  promptSnippet String?   // 同学授权提交的单条学术提问，裁决后置为 null（审完即焚）
+  studentNote   String?   // 同学填写的学科说明（如 "IB History 冷战课题"）
+  blockCategory String    // 原拦截分类
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  adminComment  String?   // 管理员处理备注
+  createdAt     DateTime  @default(now())
+  reviewedAt    DateTime?
+}
+
+// 7. 全局每日熔断与学术免审白名单表
+model DailyCircuit {
+  date              String   @id // YYYY-MM-DD (UTC+8)
+  totalTokens       Int      @default(0)
+  totalRequests     Int      @default(0)
+  isTripped         Boolean  @default(false) // 是否触发全站每日硬熔断
+  academicWhitelist String   @default("[]")  // JSON 数组：经管理员平反后加入的学科专有名词白名单
+  updatedAt         DateTime @updatedAt
+}
+
+// 8. 多供应商 API Key 与端点配置表（支持在 /admin 后台热更新，优先级高于 .env）
+model ProviderConfig {
+  provider  String   @id // gemini | deepseek | openai | anthropic | custom
+  apiKey    String   @default("")
+  baseUrl   String   @default("")
+  extraJson String   @default("{}") // gemini: { relaySignature } | custom: { label, models }
+  updatedAt DateTime @updatedAt
+}
+
+// 9. 通用键值配置表（目前用于存放 /admin 后台编辑的系统提示词）
+model AppSetting {
+  key       String   @id // 例如 system_prompt
+  value     String   @default("")
+  updatedAt DateTime @updatedAt
+}

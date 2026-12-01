@@ -1,0 +1,95 @@
+# 变更日志 (CHANGELOG) — ATLAS (ATLAS Tools Learning And Science)
+
+本文件记录 **ATLAS**（校园公益学术 AI 助手 · IB CAS 独立项目）从需求定义、架构演进到代码交付的全部版本历史。
+
+---
+
+## [v1.3.0] - 2026-11-30 — Next.js 全栈后端落地、多供应商流式网关与前后台双页拆分
+
+### 新增 (Added)
+- **Next.js 15 全栈工程骨架与容器配置**：
+  - 补齐 [package.json](package.json)、[tsconfig.json](tsconfig.json)、[next.config.mjs](next.config.mjs)（`output: "standalone"`）、[Dockerfile](Dockerfile) 与 [.gitignore](.gitignore)。
+- **Prisma SQLite 真实持久化与安全基础设施**：
+  - 扩展 [prisma/schema.prisma](prisma/schema.prisma)：保留 7 张零聊天正文表并新增 `User.lastResetDate`（UTC+8 零点重置）、`UsageLog.provider`、`ProviderConfig`（多供应商 Key/端点热配置）与 `AppSetting`（系统提示词热配置），补充 [prisma/seed.ts](prisma/seed.ts) 与 [src/lib/bootstrap.ts](src/lib/bootstrap.ts)。
+  - 新增 [src/lib/prisma.ts](src/lib/prisma.ts)、[src/lib/time.ts](src/lib/time.ts)、[src/lib/security.ts](src/lib/security.ts)（`scrypt` 随机盐密码哈希、HMAC-SHA256 `HttpOnly` 会话锁与管理员口令鉴权）与 [src/lib/mailer.ts](src/lib/mailer.ts)（SMTP 发信及本地开发预览模式）。
+- **多供应商 SSE 流式网关与实时模型拉取**：
+  - 新增 [src/lib/providers.ts](src/lib/providers.ts)，统一归一化 SSE 协议并支持 Google Gemini（直连及 Cloudflare Worker `X-Internal-Auth` 中继）、DeepSeek（含 `reasoning_content` 推理过程折叠展示）、OpenAI、Anthropic Claude 及自定义 OpenAI 兼容端点。
+  - 实现从各已配置供应商 `/models` 接口实时拉取可用模型并自动推断扣点权重（带 5 分钟缓存、单飞请求去重及预设回退）。
+- **用户端与管理员控制台双页拆分及完整 API**：
+  - 拆分为独立学生端 `/`（[src/app/route.ts](src/app/route.ts) → [index.html](index.html)）与独立管理员后台 `/admin`（[src/app/admin/route.ts](src/app/admin/route.ts) → [admin.html](admin.html)），学生端彻底移除管理员入口、视图与 JS 逻辑。
+  - 新增 [src/app/api/health/route.ts](src/app/api/health/route.ts)、[src/app/api/bootstrap/route.ts](src/app/api/bootstrap/route.ts)、[src/app/api/models/route.ts](src/app/api/models/route.ts)、[src/app/api/admin/route.ts](src/app/api/admin/route.ts) 与 [src/app/api/admin/export/route.ts](src/app/api/admin/export/route.ts)。
+  - `/admin` 支持口令解锁、多供应商 API Key / Base URL 在线热配置（密钥脱敏回显）、系统提示词在线编辑（支持 `{{model}}` 动态注入、恢复默认与未保存草稿防覆盖）、误判申诉「审完即焚」、学科白名单词条增删、域名白名单、邀请码生成/作废、账号解封/追加额度及 CAS CSV 报表导出。
+
+### 变更与优化 (Changed)
+- **后端核心接口持久化重构**：将 [src/app/api/auth/route.ts](src/app/api/auth/route.ts)、[src/app/api/chat/route.ts](src/app/api/chat/route.ts)、[src/app/api/appeal/route.ts](src/app/api/appeal/route.ts) 从内存演示数据重构为真实的 Prisma SQLite 事务读写，并接通多供应商实时 SSE 流式响应与原子配额扣减/失败退点。
+- **前端联调接线**：[index.html](index.html) 联机模式下自动拉取 `/api/bootstrap`、按供应商分组渲染模型下拉框（支持手动「刷新」）、实时流式渲染 Markdown/KaTeX/代码块与推理过程，并保留 `file://` 离线演示回退。
+- **重写默认系统提示词**：重构 [src/lib/moderation.ts](src/lib/moderation.ts) 的 `DEFAULT_SYSTEM_PROMPT` 并新增 [src/lib/settings.ts](src/lib/settings.ts)，去掉生硬人设包装、中英混杂公文腔与 Emoji 堆砌，支持每次请求动态注入当前底层模型 `{{model}}`。
+
+### 修复 (Fixed)
+- 修复 [src/lib/security.ts](src/lib/security.ts) 中 `buildCookieHeader` 在非 HTTPS 本地/局域网部署下误设 `Secure` 标记导致 `/admin` 解锁与登录态 Cookie 被浏览器丢弃的问题。
+- 修复 [src/lib/providers.ts](src/lib/providers.ts) 与 [src/lib/moderation.ts](src/lib/moderation.ts) 中第 2 层语义审核固定优先请求 Gemini 且共用超时导致直连超时拖慢其他可用供应商的问题，改为优先复用当前对话供应商并隔离单供应商超时。
+- 修复 [admin.html](admin.html) 保存供应商配置时阻塞等待 `/api/models?refresh=1` 且未禁用提交按钮导致的重复并发请求问题，并补全 `#providerStatusPanel` 离线可见性与 `#systemPromptEditor` 脏标记防覆盖保护。
+- 修复 [cloudflare-worker/worker.js](cloudflare-worker/worker.js) 非流式模式下的 `?key=` URL 查询参数拼接分隔符问题。
+
+---
+
+## [v1.2.0] - 2026-11-29 — Neo-Swiss 学术测绘风格重构与校园自然口吻文案升级
+
+### 变更与重塑 (Changed)
+- **依据 `frontend-design` 与参考站结构重写 [index.html](index.html) 视觉体系**：
+  - **去掉模板化强装饰元素**：移除所有标题末尾装饰句点 `.`、`+` 十字准星、`SPEC.01 //` 军事编号前缀、方括号英文标签及高饱和刺眼橙红。
+  - **构建可折叠左侧固定导航栏与四段式节奏**：桌面端采用 `64px / 212px` 可折叠白色细线侧栏配深黑进入对话按钮（移动端自动切换顶部精简栏）；首页由深色天体子午线 Canvas 首屏、三屏交互式工作台展台、非对称 Bento 原则矩阵与校园节点收尾构成，辅以 45° 制图斜线纹理与制图钴蓝（`#4C82B6`）点缀。
+  - **字体与排版优化**：选用 `Jost` + `Noto Sans SC` + `IBM Plex Mono`，为学术对话流设定 `760px` 居中阅读列宽与 `1.85` 行高，保留 KaTeX 公式渲染并对用户输入执行 `escapeHtml()` XSS 转义。
+- **两轮校园产品口吻文案校准**：
+  - 先移除 AI 机翻公文腔与假大空黑话，再按 `humanizer` 规范收口过度口语化叠词与破折号，统一校准为克制、平实、适合 IB 同学与 CAS 导师阅读的产品说明书口吻，并保持先验邀请码再发验证码、三层安全拦截、零正文落盘与审完即焚机制完整可用。
+
+---
+
+## [v1.1.0] - 2026-11-08 — 纯正瑞士国际主义设计风格 (Swiss International Style) 视觉重构
+
+### 变更与重塑 (Changed)
+- **对标 `openfrp.net/#home` 全面重构 [index.html](index.html) 视觉与排版架构**：
+  - **摒弃伪瑞士 SaaS 样式**：彻底移除原版中的 `rounded-2xl` 圆角卡片、柔和阴影、浅色状态胶囊与装饰性 Emoji。
+  - **实装外露建筑级网格（Exposed 1px Structural Grid）**：全站采用 `0px` 直角几何分割、1px 贯穿式实线边框与十字基准标（`+` Crosshair markers）。
+  - **新增 `#home` 首屏与 `SPEC.01 ~ SPEC.04` 规格矩阵**：引入非对称巨幅无衬线标题（`免翻直连、合规、启发.`，带瑞士标志性句点 `.`）、`SCROLL // SPECIFICATIONS ↓` 引导及 `SPEC.01 // ACCESS CONTROL.` 至 `SPEC.04 // ZERO PRIVACY.` 四宫格技术规格卡片。
+  - **瑞士分栏式对话台与后台**：将对话消息重构为左栏元数据（`MSG.01 // ATLAS`）+ 右栏正文的 12 列严密网格，采用纸张灰白（`#F4F4F0`）、碳黑（`#0A0A0A`）与瑞士国际橙（`#FF3300`）高对比度配色及色块反转交互。
+
+---
+
+## [v1.0.0] - 2026-10-21 — 初始全功能可运行版交付 (100/100 审计通过)
+
+### 新增 (Added)
+- **品牌与递归代号确立**：正式定名为 **ATLAS**（递归展开：***A**TLAS **T**ools **L**earning **A**nd **S**cience*，意为“ATLAS 赋能学习与科学”）。
+- **免安装全功能交互式终端（[index.html](index.html)）**：
+  - 采用 Swiss Style 网格排版与 Apple 极简设计语言，支持双击直接运行并一键切换【准入绑定】、【学术对话台】、【CAS 管理后台】三大视图。
+  - 实装“左输邮箱前缀 + 右选 `@域名` 白名单下拉框”组合输入组件，自动截断非法 `@` 输入。
+  - 内置“先校验邀请码有效性与域名白名单，再发送 6 位邮箱验证码”防刷交互与校园收件箱模拟弹窗。
+  - 内置苏格拉底式 IB 学术启发流式回答、KaTeX 数学公式渲染、正常回答 `👍/👎` 满意度评价及被拦截提示下方的 `👎 提交误报审核` 弹窗流程。
+  - 实装 CAS 管理后台：支持查看核心成果指标、一键导出 CSV 结项报表、处理 `👎` 误报申诉（支持一键平反+加入学术白名单+🔥阅后即焚销毁原文）、动态增删邮箱域名白名单、批量生成邀请码及解封冻结账号。
+- **全栈后端与混合云网关源码**：
+  - **[prisma/schema.prisma](prisma/schema.prisma)**：完成 `AllowedDomain`、`InviteCode`、`User`、`EmailVerification`、`UsageLog`、`AppealQueue`、`DailyCircuit` 共 7 张 SQLite 数据表建模，物理隔离日常聊天正文。
+  - **[src/lib/moderation.ts](src/lib/moderation.ts)**：完成三层内容安全审核引擎（第 1 层本地敏感词与学术免审白名单豁免 + 第 2 层前置轻量 AI JSON 极速语义分类 + 第 3 层 Google 原生安全锁与 IB 学术诚信 System Prompt）。
+  - **[src/app/api/auth/route.ts](src/app/api/auth/route.ts)**、**[src/app/api/chat/route.ts](src/app/api/chat/route.ts)**、**[src/app/api/appeal/route.ts](src/app/api/appeal/route.ts)**：完成四要素 1:1 绑定注册、单设备会话锁、10 RPM 速率限制、Flash(1x)/Pro(5x) 配额扣减、单日 3 次违规自动冻结及申诉裁决“阅后即焚”接口。
+  - **[cloudflare-worker/worker.js](cloudflare-worker/worker.js)** & **[docker-compose.yml](docker-compose.yml)**：完成拓扑 A 海外边缘 SSE 流式转发脚本（含 `X-Internal-Auth` 校验）与云服务器容器化编排配置。
+
+### 质量与安全审计 (Audited)
+- 通过 `web_audit_tool.py` 五维静态质量与安全扫描，综合得分 **100 / 100 分（PRODUCTION_READY）**，零残缺占位符、零硬编码密钥。
+
+---
+
+## [v0.2.0] - 2026-10-21 — 准入绑定与三层 AI 审核/误报申诉架构升级 ([PRD.md](PRD.md))
+
+### 变更与增强 (Changed & Enhanced)
+- **账号与邀请码 1:1 绑定升级**：由最初的“仅凭邀请码登录”升级为“自定义白名单邮箱（前缀输入 + `@后缀` 下拉选择）+ 邮箱验证码 + 密码 + 邀请码”四要素一对一永久绑定注册，并新增邮箱验证码自助找回密码功能。
+- **三层 AI 内容安全审核机制**：新增针对涉政、黄赌毒、暴恐违法及 Prompt 越狱指令的前置拦截网；遵循零隐私原则，拦截时**直接丢弃高危原文不落盘**，仅累加当日违规计数（满 3 次自动冻结账号 24 小时）。
+- **回答评价与“仅主动点击 👎 才入列”的误报申诉闭环**：
+  - 在模型回答下方加入 `👍/👎` 评价按钮，用于统计 CAS 结项报告中的“同学使用满意度”。
+  - 在拦截提示下方加入 *“如果你觉得判断有误，请点击 👎（倒大拇指）以提交审核”* 引导；明确采用**仅同学主动点击 👎 授权申诉才进入后台人工审核队列**策略，且管理员裁决后自动销毁暂存提问原文（审完即焚）。
+
+---
+
+## [v0.1.0] - 2026-10-21 — 初始需求基线确立
+
+### 新增 (Added)
+- 确立面向高中校内同学的 IB CAS 公益学术 AI 辅助平台定位。
+- 规划阿里/腾讯云大陆服务器 + Cloudflare Worker（拓扑 A）与香港/新加坡轻量服务器（拓扑 B）双混合云架构、单用户配额与全局账单硬熔断机制、以及 Privacy by Design 零隐私收集原则。

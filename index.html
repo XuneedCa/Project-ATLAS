@@ -1,0 +1,3377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATLAS 校园学术助手 | IB CAS 学生公益项目</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Jost:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('atlas_theme_student');
+        document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-obsidian: #13161B;
+      --bg-hero: #11151C;
+      --bg-paper: #F2F1EE;
+      --bg-surface: #FFFFFF;
+      --ink-primary: #1A1D21;
+      --ink-secondary: #5E6670;
+      --accent-cobalt: #4C82B6;
+      --accent-deep: #2D6094;
+      --accent-bright: #7FAFD9;
+      --accent-tint: #EBF2F8;
+      --line-hair: #DCDCD8;
+      --signal-crimson: #C93B3B;
+      --signal-crimson-bg: #FDF6F6;
+      --signal-crimson-line: #EBCBCB;
+      --rail-w: 64px;
+      --rail-expanded-w: 212px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-display {
+      font-family: 'Jost', 'Noto Sans SC', sans-serif;
+    }
+
+    .font-code {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Drafting textures & Neo-Swiss architectural accents */
+    .hatch-paper {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(26, 29, 33, 0.035) 0 1px,
+        transparent 1px 8px
+      );
+    }
+
+    .hatch-dark {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.06) 0 1px,
+        transparent 1px 8px
+      );
+    }
+
+    .bar-deco {
+      display: flex;
+      align-items: stretch;
+      width: 128px;
+      height: 12px;
+      gap: 4px;
+    }
+    .bar-deco .b-solid {
+      width: 44px;
+      background-color: var(--accent-cobalt);
+      flex-shrink: 0;
+    }
+    .bar-deco .b-hatch {
+      flex: 1;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(76, 130, 182, 0.55) 0 2px,
+        transparent 2px 6px
+      );
+    }
+    .bar-deco .b-end {
+      width: 8px;
+      background-color: var(--accent-deep);
+      flex-shrink: 0;
+    }
+
+    .deco-swatch {
+      width: 88px;
+      height: 44px;
+      border-left: 5px solid var(--accent-cobalt);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(76, 130, 182, 0.32) 0 2px,
+        transparent 2px 7px
+      );
+    }
+
+    .rule-title {
+      padding-left: 12px;
+      border-left: 3px solid var(--accent-cobalt);
+    }
+
+    .accent-tag {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-paper);
+      border: 1px solid var(--line-hair);
+      border-left: 3px solid var(--accent-cobalt);
+      border-radius: 2px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--ink-primary);
+    }
+
+    /* Desktop collapsible navigation rail */
+    .sidenav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--rail-w);
+      background-color: var(--bg-surface);
+      border-right: 1px solid var(--line-hair);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: width 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+    }
+
+    body.rail-expanded .sidenav {
+      width: var(--rail-expanded-w);
+    }
+
+    .app-shell {
+      margin-left: var(--rail-w);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.rail-expanded .app-shell {
+      margin-left: var(--rail-expanded-w);
+    }
+
+    .rail-label {
+      opacity: 0;
+      width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: opacity 0.16s ease;
+    }
+
+    body.rail-expanded .rail-label {
+      opacity: 1;
+      width: auto;
+    }
+
+    .rail-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 44px;
+      padding: 0 20px;
+      color: var(--ink-secondary);
+      border-left: 4px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .rail-item:hover {
+      background-color: #F7F8FA;
+      color: var(--ink-primary);
+    }
+
+    .rail-item.is-active {
+      background-color: var(--accent-tint);
+      color: var(--accent-deep);
+      border-left-color: var(--accent-deep);
+      font-weight: 600;
+    }
+
+    .rail-cta {
+      background-color: var(--bg-obsidian);
+      color: #FFFFFF;
+      border-radius: 3px;
+      flex-direction: column;
+      transition: background-color 0.15s ease;
+    }
+    .rail-cta:hover {
+      background-color: var(--accent-deep);
+    }
+
+    body.rail-expanded .rail-cta {
+      flex-direction: row;
+    }
+
+    .rail-cta-vertical {
+      writing-mode: vertical-rl;
+      letter-spacing: 0.18em;
+      white-space: nowrap;
+    }
+
+    body.rail-expanded .rail-cta-vertical {
+      writing-mode: horizontal-tb;
+      letter-spacing: 0.04em;
+    }
+
+    /* Section grid & asymmetric bento */
+    .sec-container {
+      width: min(1200px, calc(100% - 64px));
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .sec-grid {
+      display: grid;
+      grid-template-columns: minmax(250px, 310px) 1fr;
+      gap: 56px;
+      align-items: start;
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1.05fr;
+      grid-template-areas:
+        "a a b"
+        "c d b";
+      gap: 16px;
+    }
+    .bento-a { grid-area: a; }
+    .bento-b { grid-area: b; }
+    .bento-c { grid-area: c; }
+    .bento-d { grid-area: d; }
+
+    .prod-band {
+      writing-mode: vertical-rl;
+      letter-spacing: 0.24em;
+    }
+
+    .footer-rule {
+      height: 3px;
+      background: linear-gradient(
+        to right,
+        var(--accent-cobalt) 0px,
+        var(--accent-cobalt) 180px,
+        var(--accent-deep) 180px,
+        var(--accent-deep) 198px,
+        rgba(255, 255, 255, 0.12) 198px,
+        rgba(255, 255, 255, 0.12) 100%
+      );
+    }
+
+    .hero-action {
+      background-color: rgba(24, 29, 38, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-left: 3px solid var(--accent-bright);
+      border-radius: 3px;
+      backdrop-filter: blur(8px);
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hero-action:hover {
+      background-color: rgba(45, 96, 148, 0.88);
+      border-color: rgba(127, 175, 217, 0.6);
+    }
+    .hero-action-primary {
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      border: 1px solid var(--bg-paper);
+      border-left: 3px solid var(--accent-cobalt);
+      border-radius: 3px;
+      transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hero-action-primary:hover {
+      background-color: #FFFFFF;
+      border-color: #FFFFFF;
+      border-left-color: var(--accent-deep);
+    }
+
+    /* Readable prose styling inside chat */
+    .atlas-prose {
+      line-height: 1.85;
+      color: #24292F;
+      font-size: 15px;
+    }
+    .atlas-prose h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-top: 14px;
+      margin-bottom: 6px;
+      padding-left: 10px;
+      border-left: 3px solid var(--accent-cobalt);
+    }
+    .atlas-prose h4 {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-top: 14px;
+      margin-bottom: 4px;
+    }
+    .atlas-prose code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12.5px;
+      background-color: var(--bg-paper);
+      border: 1px solid var(--line-hair);
+      border-radius: 3px;
+      padding: 1px 6px;
+      color: var(--accent-deep);
+    }
+
+    /* Neo-Swiss thinking, streaming & composer motion */
+    @keyframes atlasBarPulse {
+      0%, 100% { transform: scaleY(0.38); opacity: 0.35; }
+      45% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .atlas-thinking-bars {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 14px;
+    }
+
+    .atlas-thinking-bars span {
+      display: block;
+      width: 2.5px;
+      height: 12px;
+      background-color: var(--accent-cobalt);
+      border-radius: 1px;
+      transform-origin: center bottom;
+      animation: atlasBarPulse 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .atlas-thinking-bars span:nth-child(2) { animation-delay: 0.16s; }
+    .atlas-thinking-bars span:nth-child(3) { animation-delay: 0.32s; }
+
+    @keyframes atlasCursorBlink {
+      0%, 45% { opacity: 1; }
+      55%, 100% { opacity: 0.12; }
+    }
+
+    .atlas-stream-cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      margin-left: 3px;
+      vertical-align: -0.14em;
+      background-color: var(--accent-cobalt);
+      animation: atlasCursorBlink 0.85s ease-in-out infinite;
+    }
+
+    @keyframes atlasSweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(300%); }
+    }
+
+    .atlas-sweep-track {
+      position: relative;
+      height: 1.5px;
+      width: 100%;
+      max-width: 220px;
+      background-color: #EAEAE6;
+      overflow: hidden;
+    }
+
+    .atlas-sweep-line {
+      position: absolute;
+      inset: 0;
+      width: 34%;
+      background: linear-gradient(90deg, transparent, var(--accent-cobalt), transparent);
+      animation: atlasSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @keyframes atlasMsgEnter {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .atlas-msg-enter {
+      animation: atlasMsgEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .composer-wrap {
+      position: relative;
+    }
+
+    .composer-wrap::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background-color: var(--accent-cobalt);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .composer-wrap:focus-within::after {
+      transform: scaleX(1);
+    }
+
+    .composer-send-icon {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #chatSendBtn.is-ready:hover .composer-send-icon {
+      transform: translateX(2px);
+    }
+
+    /* Accessible focus ring */
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--accent-deep);
+      outline-offset: 2px;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C9C9C3;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8B939D;
+    }
+
+    /* Responsive adjustments (aligned to Tailwind lg: 1024px) */
+    @media (max-width: 1023px) {
+      .sidenav {
+        display: none;
+      }
+      .app-shell {
+        margin-left: 0 !important;
+      }
+      .sec-container {
+        width: calc(100% - 32px);
+      }
+      .sec-grid {
+        grid-template-columns: 1fr;
+        gap: 32px;
+      }
+      .bento-grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "a a"
+          "c d"
+          "b b";
+      }
+    }
+
+    @media (max-width: 640px) {
+      .bento-grid {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "a"
+          "c"
+          "d"
+          "b";
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* ===================================================================== */
+    /* Neo-Swiss Obsidian Dark Mode (Student opt-in, default light)          */
+    /* ===================================================================== */
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-obsidian: #0B0E13;
+      --bg-hero: #0D1117;
+      --bg-paper: #11151C;
+      --bg-surface: #171C24;
+      --bg-subtle: #1C222C;
+      --ink-primary: #EDF1F6;
+      --ink-secondary: #96A2B2;
+      --accent-cobalt: #5C96CC;
+      --accent-deep: #7FAFD9;
+      --accent-bright: #8EC0EB;
+      --accent-tint: rgba(76, 130, 182, 0.16);
+      --line-hair: #262E3A;
+      --line-subtle: #1F2631;
+      --signal-crimson: #E06363;
+      --signal-crimson-bg: rgba(201, 59, 59, 0.14);
+      --signal-crimson-line: rgba(224, 99, 99, 0.36);
+    }
+
+    html[data-theme="dark"] body {
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+    }
+
+    html[data-theme="dark"] .bg-white {
+      background-color: var(--bg-surface);
+    }
+    html[data-theme="dark"] .bg-white\/95 {
+      background-color: rgba(23, 28, 36, 0.92);
+    }
+    html[data-theme="dark"] .bg-\[\#F2F1EE\] {
+      background-color: var(--bg-paper);
+    }
+    html[data-theme="dark"] .bg-\[\#FAFAF8\] {
+      background-color: var(--bg-subtle);
+    }
+    html[data-theme="dark"] .bg-\[\#EAEAE6\] {
+      background-color: #262E3A;
+    }
+    html[data-theme="dark"] .bg-\[\#EBF2F8\] {
+      background-color: var(--accent-tint);
+    }
+    html[data-theme="dark"] .bg-\[\#FDF6F6\] {
+      background-color: var(--signal-crimson-bg);
+    }
+    html[data-theme="dark"] .focus\:bg-white:focus {
+      background-color: #1B222D;
+    }
+
+    html[data-theme="dark"] button.bg-\[\#13161B\],
+    html[data-theme="dark"] button.bg-\[\#1A1D21\] {
+      background-color: #3B76B0;
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] button.bg-\[\#13161B\]:hover,
+    html[data-theme="dark"] button.bg-\[\#1A1D21\]:hover,
+    html[data-theme="dark"] .hover\:bg-\[\#2D6094\]:hover {
+      background-color: #4C88C2;
+    }
+    html[data-theme="dark"] span.bg-\[\#13161B\],
+    html[data-theme="dark"] span.bg-\[\#1A1D21\],
+    html[data-theme="dark"] div.bg-\[\#1A1D21\] {
+      background-color: #222A36;
+      border: 1px solid #354152;
+    }
+    html[data-theme="dark"] #toastBanner {
+      background-color: #1C232F;
+      border-color: #323D4E;
+    }
+    html[data-theme="dark"] footer.bg-\[\#141619\] {
+      background-color: #0D1015;
+    }
+
+    html[data-theme="dark"] .text-\[\#1A1D21\] {
+      color: var(--ink-primary);
+    }
+    html[data-theme="dark"] .text-\[\#24292F\] {
+      color: #DCE3EC;
+    }
+    html[data-theme="dark"] .text-\[\#464D56\] {
+      color: #B5C0CE;
+    }
+    html[data-theme="dark"] .text-\[\#5E6670\] {
+      color: var(--ink-secondary);
+    }
+    html[data-theme="dark"] .text-\[\#2D6094\] {
+      color: var(--accent-deep);
+    }
+    html[data-theme="dark"] .text-\[\#C93B3B\] {
+      color: var(--signal-crimson);
+    }
+    html[data-theme="dark"] .text-\[\#9E4747\],
+    html[data-theme="dark"] .text-\[\#6F4444\] {
+      color: #E89292;
+    }
+    html[data-theme="dark"] .hover\:text-\[\#1A1D21\]:hover {
+      color: #FFFFFF;
+    }
+    html[data-theme="dark"] .hover\:text-\[\#C93B3B\]:hover {
+      color: #F07878;
+    }
+
+    html[data-theme="dark"] .border-\[\#DCDCD8\] {
+      border-color: var(--line-hair);
+    }
+    html[data-theme="dark"] .border-\[\#ECECE8\],
+    html[data-theme="dark"] .border-\[\#F2F1EE\] {
+      border-color: var(--line-subtle);
+    }
+    html[data-theme="dark"] .border-\[\#EBCBCB\] {
+      border-color: var(--signal-crimson-line);
+    }
+    html[data-theme="dark"] .divide-\[\#ECECE8\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: var(--line-subtle);
+    }
+    html[data-theme="dark"] .hover\:border-\[\#1A1D21\]:hover {
+      border-color: #7FAFD9;
+    }
+    html[data-theme="dark"] .hover\:border-\[\#C93B3B\]:hover {
+      border-color: var(--signal-crimson);
+    }
+
+    html[data-theme="dark"] .hover\:bg-\[\#F7F8FA\]:hover,
+    html[data-theme="dark"] .hover\:bg-\[\#F2F1EE\]:hover {
+      background-color: #202733;
+    }
+    html[data-theme="dark"] .hover\:bg-\[\#E5E4DF\]:hover {
+      background-color: #27303E;
+    }
+    html[data-theme="dark"] .hover\:bg-\[\#EBF2F8\]:hover {
+      background-color: rgba(76, 130, 182, 0.22);
+    }
+    html[data-theme="dark"] .hover\:bg-\[\#C93B3B\]:hover {
+      background-color: #C93B3B;
+      color: #FFFFFF;
+    }
+
+    html[data-theme="dark"] .hatch-paper {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.035) 0 1px,
+        transparent 1px 8px
+      );
+    }
+    html[data-theme="dark"] .rail-item:hover {
+      background-color: #1F2632;
+      color: var(--ink-primary);
+    }
+    html[data-theme="dark"] .rail-item.is-active {
+      background-color: var(--accent-tint);
+      color: var(--accent-deep);
+      border-left-color: var(--accent-deep);
+    }
+    html[data-theme="dark"] .rail-cta {
+      background-color: #2C5B8A;
+    }
+    html[data-theme="dark"] .rail-cta:hover {
+      background-color: #3B76B0;
+    }
+
+    html[data-theme="dark"] .atlas-prose {
+      color: #DCE3EC;
+    }
+    html[data-theme="dark"] .atlas-prose code {
+      background-color: #1F2633;
+      border-color: #2E3746;
+      color: #7FAFD9;
+    }
+    html[data-theme="dark"] .atlas-sweep-track {
+      background-color: #262E3A;
+    }
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+      background: #333D4C;
+    }
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+      background: #4C5B70;
+    }
+    html[data-theme="dark"] input::placeholder {
+      color: #697687;
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-[#4C82B6] selection:text-white">
+
+  <!-- ======================================================================= -->
+  <!-- 桌面端左侧可折叠导航栏 (Fixed Neo-Swiss Rail) -->
+  <!-- ======================================================================= -->
+  <aside class="sidenav" aria-label="桌面端侧边导航">
+    <div>
+      <!-- 品牌标识 -->
+      <button
+        type="button"
+        onclick="switchMainView('home')"
+        class="w-full h-16 px-4 flex items-center gap-3 border-b border-[#DCDCD8] text-left hover:bg-[#F7F8FA] transition-colors"
+        title="返回首页"
+      >
+        <span class="w-8 h-8 rounded-[3px] bg-[#13161B] text-white font-display font-bold text-sm flex items-center justify-center shrink-0 tracking-wider">
+          AT
+        </span>
+        <span class="rail-label">
+          <span class="block font-display font-bold text-sm tracking-wider text-[#1A1D21]">ATLAS</span>
+          <span class="block text-[11px] text-[#5E6670]">校园学术助手</span>
+        </span>
+      </button>
+
+      <!-- 主导航项 -->
+      <nav class="py-3 space-y-1" aria-label="主导航">
+        <button
+          type="button"
+          onclick="switchMainView('home')"
+          id="railBtn-home"
+          class="rail-item w-full text-left"
+          title="首页概览"
+        >
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+          </svg>
+          <span class="rail-label text-[13px]">首页概览</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="switchMainView('chat')"
+          id="railBtn-chat"
+          class="rail-item w-full text-left"
+          title="学术对话"
+        >
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span class="rail-label text-[13px]">学术对话</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="switchMainView('auth')"
+          id="railBtn-auth"
+          class="rail-item w-full text-left"
+          title="账号绑定"
+        >
+          <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="10" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span class="rail-label text-[13px]">账号绑定</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- 底部状态与快速进入对话 -->
+    <div class="p-2.5 space-y-2 border-t border-[#DCDCD8]">
+      <div class="rail-label px-2 py-2 bg-[#F2F1EE] rounded-[3px] border border-[#DCDCD8] text-[12px] space-y-1">
+        <div class="flex items-center justify-between text-[#5E6670]">
+          <span>今日额度</span>
+          <span id="railQuotaText" class="font-display font-semibold text-[#1A1D21]">100%</span>
+        </div>
+        <div class="flex items-center justify-between text-[#5E6670]">
+          <span>安全提醒</span>
+          <span id="railStrikeText" class="font-display font-semibold text-[#1A1D21]">0 / 3</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="launchChatFromRail()"
+        class="rail-cta hatch-dark w-full py-3 px-2 flex items-center justify-center gap-2 text-xs font-medium"
+        title="进入学术对话"
+      >
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
+        <span class="rail-cta-vertical text-xs font-medium">进入对话</span>
+      </button>
+
+      <button
+        type="button"
+        id="railThemeBtn"
+        onclick="toggleTheme()"
+        aria-label="切换深色或浅色模式"
+        class="w-full h-9 flex items-center justify-center gap-2 text-[#5E6670] hover:text-[#1A1D21] hover:bg-[#F2F1EE] rounded-[3px] transition-colors"
+        title="切换深色/浅色模式"
+      >
+        <svg id="railThemeIcon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+        <span id="railThemeLabel" class="rail-label text-xs">深色模式</span>
+      </button>
+
+      <button
+        type="button"
+        onclick="toggleSidebarRail()"
+        aria-label="展开或收起侧边栏"
+        class="w-full h-9 flex items-center justify-center gap-2 text-[#5E6670] hover:text-[#1A1D21] hover:bg-[#F2F1EE] rounded-[3px] transition-colors"
+        title="展开或收起导航栏"
+      >
+        <svg id="railToggleIcon" class="w-4 h-4 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m9 18 6-6-6-6" />
+        </svg>
+        <span class="rail-label text-xs">收起菜单</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ======================================================================= -->
+  <!-- 移动端顶部栏 (< 960px 显示) -->
+  <!-- ======================================================================= -->
+  <header class="lg:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#DCDCD8]">
+    <div class="px-4 h-14 flex items-center justify-between gap-2">
+      <button type="button" onclick="switchMainView('home')" class="flex items-center gap-2 text-left">
+        <span class="w-7 h-7 rounded-[3px] bg-[#13161B] text-white font-display font-bold text-xs flex items-center justify-center">AT</span>
+        <span class="font-display font-bold text-sm tracking-wider text-[#1A1D21]">ATLAS</span>
+      </button>
+
+      <div class="flex items-center gap-1.5">
+        <nav class="flex items-center gap-1 text-xs" aria-label="移动端主导航">
+          <button type="button" onclick="switchMainView('home')" id="mobBtn-home" class="px-2.5 py-1.5 rounded-[3px]">首页</button>
+          <button type="button" onclick="switchMainView('chat')" id="mobBtn-chat" class="px-2.5 py-1.5 rounded-[3px]">对话</button>
+          <button type="button" onclick="switchMainView('auth')" id="mobBtn-auth" class="px-2.5 py-1.5 rounded-[3px]">绑定</button>
+        </nav>
+        <button
+          type="button"
+          id="mobThemeBtn"
+          onclick="toggleTheme()"
+          aria-label="切换深色或浅色模式"
+          title="切换深色/浅色模式"
+          class="w-8 h-8 flex items-center justify-center border border-[#DCDCD8] rounded-[3px] text-[#5E6670] hover:text-[#1A1D21] transition-colors"
+        >
+          <svg id="mobThemeIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- 全局轻提示条 (Toast) -->
+  <!-- ======================================================================= -->
+  <div
+    id="toastBanner"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-50 hidden max-w-md bg-[#13161B] text-[#F2F1EE] border border-[#2A303B] border-l-[3px] border-l-[#4C82B6] rounded-[4px] px-4 py-3.5 shadow-lg"
+  >
+    <div class="flex items-start justify-between gap-4">
+      <div class="text-[13px] leading-relaxed" id="toastContent"></div>
+      <button
+        type="button"
+        onclick="hideToast()"
+        class="text-xs text-[#9AA4B0] hover:text-white shrink-0 pt-0.5"
+      >
+        关闭
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 主工作区容器 -->
+  <!-- ======================================================================= -->
+  <div class="app-shell">
+    <main class="flex-1 flex flex-col">
+
+      <!-- =================================================================== -->
+      <!-- 视图 1：#home 首页概览 (Obsidian Cartography + Editorial Bands) -->
+      <!-- =================================================================== -->
+      <section id="view-home" class="flex-1 flex flex-col">
+
+        <!-- Band 1: 深色天文坐标首屏 -->
+        <div class="relative min-h-[88vh] bg-[#11151C] text-white overflow-hidden flex flex-col justify-between">
+          <canvas id="heroCanvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+          <div
+            class="absolute inset-0 pointer-events-none"
+            style="background: radial-gradient(circle at 22% 52%, rgba(17,21,28,0.88) 0%, rgba(17,21,28,0.45) 55%, rgba(17,21,28,0.72) 100%);"
+            aria-hidden="true"
+          ></div>
+
+          <div class="relative z-10 sec-container flex-1 flex flex-col justify-center py-20 sm:py-28">
+            <div class="bar-deco mb-6" aria-hidden="true">
+              <span class="b-solid"></span>
+              <span class="b-hatch"></span>
+              <span class="b-end"></span>
+            </div>
+
+            <h1 class="text-[clamp(36px,5.8vw,70px)] font-semibold tracking-[0.01em] leading-[1.08] text-white max-w-4xl">
+              <span class="font-display tracking-[0.04em]">ATLAS</span> 校园学术助手
+            </h1>
+
+            <p class="mt-4 text-[clamp(16px,1.5vw,19px)] text-[#BFD0E2] tracking-[0.02em] font-normal">
+              校内直连的 Gemini 学术助手，不保存聊天记录
+            </p>
+
+            <p class="mt-6 max-w-[520px] text-[14px] leading-[1.85] text-[#96A4B5]">
+              面向校内同学的 IB CAS 公益项目。使用校园邮箱与邀请码绑定后即可直接对话 Gemini，协助梳理 IA/EE 结构、推导公式或排查代码问题。
+            </p>
+
+            <!-- 底部交互栏：左侧 Scroll 指示，右侧建筑感双按钮 -->
+            <div class="mt-14 pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-8">
+              <a
+                href="#home-workspace"
+                class="inline-flex items-center gap-3 text-[#8EA2B8] hover:text-white transition-colors w-fit"
+              >
+                <span class="w-px h-8 bg-[#7FAFD9]/70 inline-block" aria-hidden="true"></span>
+                <span class="font-display text-[11px] tracking-[0.12em]">Scroll</span>
+              </a>
+
+              <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onclick="switchMainView('chat')"
+                  class="hero-action-primary px-6 py-4 min-w-[210px] text-left flex items-center justify-between gap-6"
+                >
+                  <div>
+                    <div class="text-[14px] font-semibold text-[#1A1D21]">进入学术对话</div>
+                    <div class="text-[12px] text-[#5E6670] mt-0.5">体验物理推导或直接提问</div>
+                  </div>
+                  <svg class="w-4 h-4 text-[#2D6094] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  onclick="switchMainView('auth')"
+                  class="hero-action px-6 py-4 min-w-[210px] text-left flex items-center justify-between gap-6"
+                >
+                  <div>
+                    <div class="text-[14px] font-semibold text-white">绑定校园邮箱</div>
+                    <div class="text-[12px] text-[#9BB0C7] mt-0.5">使用校园邮箱和邀请码激活</div>
+                  </div>
+                  <svg class="w-4 h-4 text-[#7FAFD9] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="10" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Band 2: 三个界面预览展台 (#FFFFFF + 45° drafting hatch) -->
+        <div id="home-workspace" class="bg-white hatch-paper py-20 sm:py-24 border-b border-[#DCDCD8]">
+          <div class="sec-container sec-grid">
+            <!-- 左侧 sticky 导览 -->
+            <div class="lg:sticky lg:top-20 space-y-5">
+              <div class="bar-deco" aria-hidden="true">
+                <span class="b-solid"></span>
+                <span class="b-hatch"></span>
+                <span class="b-end"></span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-6 bg-[#1A1D21] text-white rounded-[2px] inline-flex items-center justify-center" aria-hidden="true">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m7 7 10 10" />
+                    <path d="M17 7v10H7" />
+                  </svg>
+                </span>
+                <span class="font-display text-sm font-medium tracking-[0.06em] text-[#1A1D21]">Workspace</span>
+              </div>
+
+              <h2 class="text-[clamp(28px,3.2vw,36px)] font-semibold tracking-[0.01em] leading-[1.2] text-[#1A1D21]">
+                三个页面，<br />各司其职
+              </h2>
+
+              <p class="text-[14px] leading-[1.85] text-[#5E6670] max-w-[300px]">
+                日常使用只需打开对话页。新同学先完成校园邮箱绑定，管理员可在后台处理误判申诉并导出 CAS 统计数据。
+              </p>
+
+              <div class="deco-swatch pt-2" aria-hidden="true"></div>
+            </div>
+
+            <!-- 右侧交互式舞台 -->
+            <div>
+              <div class="relative bg-white border border-[#DCDCD8] rounded-[4px] overflow-hidden flex">
+                <div id="stageViewport" class="flex-1 p-6 sm:p-8 min-h-[340px] flex flex-col justify-between bg-[#FAFAF8]">
+                  <!-- 由 JS 渲染当前幻灯片预览 -->
+                </div>
+
+                <!-- 右侧标志性垂直品牌条 -->
+                <div class="hidden sm:flex w-11 bg-[#4C82B6] text-white items-center justify-center shrink-0 select-none">
+                  <span class="prod-band font-display font-bold text-sm tracking-[0.28em]">ATLAS</span>
+                </div>
+
+                <!-- 切换控件 -->
+                <div class="absolute bottom-4 left-6 flex items-center gap-1 bg-[#1A1D21] p-1 rounded-[4px]">
+                  <button
+                    type="button"
+                    onclick="stepShowcase(-1)"
+                    aria-label="上一张界面预览"
+                    class="w-8 h-8 rounded-[3px] bg-white text-[#1A1D21] hover:bg-[#EBF2F8] flex items-center justify-center transition-colors"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="stepShowcase(1)"
+                    aria-label="下一张界面预览"
+                    class="w-8 h-8 rounded-[3px] bg-[#4C82B6] text-white hover:bg-[#2D6094] flex items-center justify-center transition-colors"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div>
+                  <div class="font-display text-xs font-semibold tracking-[0.08em] text-[#5E6670] tabular-nums" id="stageCounter">1 / 3</div>
+                  <h3 class="rule-title text-[20px] font-semibold text-[#1A1D21] mt-1.5" id="stageTitle">学术对话台</h3>
+                  <p class="text-[14px] leading-[1.85] text-[#5E6670] mt-2 max-w-[540px]" id="stageDesc">
+                    支持 KaTeX 数学公式渲染与苏格拉底式启发引导；遇到误拦时，可手动提交人工复核。
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  id="stageActionBtn"
+                  onclick="openShowcaseView()"
+                  class="px-4 py-2 bg-[#1A1D21] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] shrink-0 transition-colors self-start sm:mt-5"
+                >
+                  打开学术对话
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Band 3: 非对称 Bento 设计原则 (#F2F1EE) -->
+        <div class="bg-[#F2F1EE] py-20 sm:py-24 border-b border-[#DCDCD8]">
+          <div class="sec-container grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-12 items-start">
+            <!-- 左侧非对称 Bento 卡片 -->
+            <div class="bento-grid order-2 lg:order-1">
+              <!-- Card A (跨两列) -->
+              <article class="bento-a bg-white border border-[#DCDCD8] rounded-[4px] p-7 flex flex-col justify-between gap-6">
+                <div>
+                  <h3 class="rule-title text-[18px] font-bold text-[#1A1D21]">校内准入，一人一码</h3>
+                  <p class="text-[14px] leading-[1.9] text-[#5E6670] mt-3 max-w-[62ch]">
+                    注册时输入邮箱前缀并选择学校白名单后缀。发送验证码前会先校验邀请码是否可用，防止恶意刷信；绑定后一码一号，新设备登录时旧设备自动退出。
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <span class="accent-tag">学校邮箱白名单</span>
+                  <span class="accent-tag">先验码再发信</span>
+                  <span class="accent-tag">一码一号</span>
+                  <span class="accent-tag">单设备登录</span>
+                </div>
+              </article>
+
+              <!-- Card B (右侧高卡片：实时统计 + 三层护栏) -->
+              <article class="bento-b bg-white border border-[#DCDCD8] rounded-[4px] p-7 flex flex-col justify-between gap-6">
+                <div>
+                  <h3 class="rule-title text-[18px] font-bold text-[#1A1D21]">安全拦截与用量</h3>
+
+                  <div class="mt-5 grid grid-cols-2 gap-4 py-4 border-y border-[#ECECE8]">
+                    <div class="min-w-0">
+                      <div class="font-display text-[28px] sm:text-[30px] font-semibold leading-none text-[#1A1D21] tabular-nums" id="home-stat-users">42</div>
+                      <div class="text-xs text-[#5E6670] mt-1.5">已绑定校内同学</div>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="font-display text-[28px] sm:text-[30px] font-semibold leading-none text-[#2D6094] tabular-nums" id="home-stat-satisfaction">96.4%</div>
+                      <div class="text-xs text-[#5E6670] mt-1.5">同学评价有帮助</div>
+                    </div>
+                    <div class="col-span-2 pt-2 border-t border-[#F2F1EE] flex items-baseline justify-between">
+                      <span class="text-xs text-[#5E6670]">累计处理课业问答</span>
+                      <span class="font-display text-xl font-semibold text-[#1A1D21] tabular-nums" id="home-stat-requests">1,286</span>
+                    </div>
+                  </div>
+
+                  <p class="text-[14px] leading-[1.9] text-[#5E6670] mt-4">
+                    提问会依次经过本地敏感词（含学科白名单）、前置轻量语义过滤与 Google 原生安全过滤。单日触发 3 次拦截后，账号会自动冻结 24 小时。
+                  </p>
+                </div>
+
+                <div
+                  class="h-7 rounded-[2px] border-l-[5px] border-[#4C82B6]"
+                  style="background-image: repeating-linear-gradient(-45deg, rgba(76, 130, 182, 0.28) 0 2px, transparent 2px 7px);"
+                  aria-hidden="true"
+                ></div>
+              </article>
+
+              <!-- Card C -->
+              <article class="bento-c bg-white border border-[#DCDCD8] rounded-[4px] p-7 flex flex-col justify-between">
+                <div>
+                  <h3 class="rule-title text-[18px] font-bold text-[#1A1D21]">不代写，重启发</h3>
+                  <p class="text-[14px] leading-[1.9] text-[#5E6670] mt-3">
+                    遵循 IB 学术诚信规范，不直接代写整篇 IA、EE 或 TOK 论文，重点协助梳理提纲、推导公式与排查代码。日常对话用 Flash 每次消耗 1 点，复杂问题可切换 Pro，每次 5 点。
+                  </p>
+                </div>
+              </article>
+
+              <!-- Card D -->
+              <article class="bento-d bg-white border border-[#DCDCD8] rounded-[4px] p-7 flex flex-col justify-between">
+                <div>
+                  <h3 class="rule-title text-[18px] font-bold text-[#1A1D21]">不存聊天记录</h3>
+                  <p class="text-[14px] leading-[1.9] text-[#5E6670] mt-3">
+                    对话只保存在当前浏览器本地，服务器不留存聊天内容，被拦截的提问也会直接丢弃。只有你手动提交申诉时，该条提问才会临时交由管理员核实，处理后立即清空。
+                  </p>
+                </div>
+              </article>
+            </div>
+
+            <!-- 右侧 sticky 栏 -->
+            <div class="order-1 lg:order-2 lg:sticky lg:top-20 space-y-5">
+              <div class="bar-deco" aria-hidden="true">
+                <span class="b-solid"></span>
+                <span class="b-hatch"></span>
+                <span class="b-end"></span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-6 bg-[#1A1D21] text-white rounded-[2px] inline-flex items-center justify-center" aria-hidden="true">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m7 7 10 10" />
+                    <path d="M17 7v10H7" />
+                  </svg>
+                </span>
+                <span class="font-display text-sm font-medium tracking-[0.06em] text-[#1A1D21]">Principles</span>
+              </div>
+
+              <h2 class="text-[clamp(28px,3.2vw,36px)] font-semibold tracking-[0.01em] leading-[1.2] text-[#1A1D21]">
+                为什么这样设计
+              </h2>
+
+              <p class="text-[14px] leading-[1.85] text-[#5E6670]">
+                方便校内同学使用 Gemini，同时兼顾校园合规、额度保护与零隐私留存。
+              </p>
+
+              <div class="deco-swatch pt-2" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Band 4: 校园公益结语 + 节点网络画布 -->
+        <div class="relative bg-[#F2F1EE] hatch-paper py-20 overflow-hidden">
+          <canvas id="networkCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-75" aria-hidden="true"></canvas>
+          <div class="relative z-10 sec-container">
+            <div class="bar-deco mb-5" aria-hidden="true">
+              <span class="b-solid"></span>
+              <span class="b-hatch"></span>
+              <span class="b-end"></span>
+            </div>
+
+            <div class="inline-flex items-center gap-2 mb-4">
+              <span class="px-2.5 py-1 bg-[#4C82B6] text-white text-xs font-medium rounded-[2px]">IB CAS 独立项目</span>
+              <span class="px-2.5 py-1 bg-[#1A1D21] text-white text-xs font-display tracking-[0.14em] rounded-[2px]">ATLAS</span>
+            </div>
+
+            <h2 class="text-[clamp(24px,3vw,34px)] font-bold text-[#1A1D21] tracking-tight">
+              由校内同学维护的公益学术工具
+            </h2>
+
+            <p class="mt-3 text-[15px] leading-[1.85] text-[#464D56] max-w-[600px]">
+              不保存聊天正文，仅限校内学术互助。后台仅记录脱敏后的使用次数与好评率，便于整理 CAS 结项材料。
+            </p>
+
+            <div class="mt-6 flex flex-wrap items-center gap-5 text-sm font-medium">
+              <button type="button" onclick="switchMainView('chat')" class="text-[#2D6094] hover:underline">
+                进入学术对话
+              </button>
+              <button type="button" onclick="switchMainView('auth')" class="text-[#2D6094] hover:underline">
+                绑定校园邮箱
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 视图 2：#chat 学术对话工作台 -->
+      <!-- =================================================================== -->
+      <section id="view-chat" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-[320px_1fr] bg-white">
+
+        <!-- 左侧：个人额度卡与隐私说明 -->
+        <aside class="bg-[#F2F1EE] border-b lg:border-b-0 lg:border-r border-[#DCDCD8] p-5 sm:p-6 flex flex-col justify-between gap-6">
+          <div class="space-y-6">
+            <!-- 个人通行证卡片 -->
+            <div class="bg-white border border-[#DCDCD8] rounded-[4px] p-4 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-[#5E6670]">当前绑定账号</span>
+                <span
+                  id="accountStatusBadge"
+                  class="px-2 py-0.5 rounded-[2px] text-[11px] font-medium bg-[#EBF2F8] text-[#2D6094]"
+                >
+                  正常使用
+                </span>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="font-code text-[13px] font-medium text-[#1A1D21] truncate" id="currentUserEmail">
+                    lin.student@school.edu.cn
+                  </div>
+                  <button
+                    type="button"
+                    id="logoutBtn"
+                    onclick="handleLogout()"
+                    class="hidden text-[11px] text-[#5E6670] hover:text-[#C93B3B] shrink-0 transition-colors"
+                  >
+                    退出
+                  </button>
+                </div>
+                <div class="font-code text-[12px] text-[#5E6670] mt-1">
+                  邀请码：<span id="currentUserInvite" class="text-[#1A1D21]">ATLAS-2026-IB00</span>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-[#ECECE8]">
+                <div class="flex items-center justify-between text-xs mb-2">
+                  <span class="text-[#5E6670]">今日剩余额度</span>
+                  <span id="sidebarQuotaLabel" class="font-display font-semibold text-[#1A1D21] tabular-nums">100%</span>
+                </div>
+                <div class="w-full h-1 bg-[#EAEAE6] rounded-[2px] overflow-hidden">
+                  <div id="quotaProgressBar" class="h-full w-full bg-[#4C82B6] origin-left transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" style="transform: scaleX(1)"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-[#5E6670] mt-2">
+                  <span id="sidebarQuotaRuleHint">按 Token × 模型倍率折算</span>
+                  <span id="sidebarStrikeLabel">提醒 0 / 3 次</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-[#DCDCD8] text-xs leading-relaxed text-[#5E6670]">
+            对话只保留在当前浏览器中，刷新或清空后即消失，服务器不保存任何提问内容。
+          </div>
+        </aside>
+
+        <!-- 右侧：阅读友好的主对话流 -->
+        <div class="flex flex-col lg:h-screen min-h-[640px] bg-white">
+          <!-- 顶部控制条 -->
+          <div class="px-5 sm:px-8 py-3.5 border-b border-[#DCDCD8] bg-white flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <label for="modelSelect" class="text-xs text-[#5E6670]">模型</label>
+              <select
+                id="modelSelect"
+                class="text-xs font-medium bg-[#F2F1EE] border border-[#DCDCD8] rounded-[3px] px-3 py-1.5 text-[#1A1D21] cursor-pointer max-w-[260px]"
+              >
+                <option value="">正在加载可用模型...</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-4 text-xs">
+              <span class="text-[#5E6670] hidden sm:inline">不代写整篇论文</span>
+              <button
+                type="button"
+                onclick="clearLocalChatHistory()"
+                class="px-3 py-1.5 border border-[#DCDCD8] rounded-[3px] text-[#5E6670] hover:text-[#1A1D21] hover:border-[#1A1D21] transition-colors"
+              >
+                清空对话
+              </button>
+            </div>
+          </div>
+
+          <!-- 消息流 -->
+          <div id="chatMessagesContainer" class="flex-1 overflow-y-auto">
+            <div id="chatMessagesInner" class="max-w-[760px] mx-auto px-5 sm:px-10 py-6 divide-y divide-[#ECECE8]">
+              <!-- 由 JS 渲染 -->
+            </div>
+          </div>
+
+          <!-- 输入栏 -->
+          <div class="border-t border-[#DCDCD8] bg-white px-5 sm:px-8 py-4">
+            <form onsubmit="handleChatSubmit(event)" class="max-w-[760px] mx-auto flex items-stretch gap-2.5">
+              <div class="composer-wrap flex-1 min-w-0">
+                <input
+                  type="text"
+                  id="chatInputBox"
+                  oninput="syncComposerState()"
+                  aria-label="输入你的课业问题"
+                  placeholder="输入你的课业问题，例如概念辨析、公式推导或 IA 思路..."
+                  class="w-full px-4 py-3 bg-[#FAFAF8] border border-[#DCDCD8] rounded-[4px] text-sm text-[#1A1D21] focus:bg-white focus:border-[#4C82B6] focus:outline-none transition-colors"
+                />
+              </div>
+              <button
+                type="submit"
+                id="chatSendBtn"
+                class="px-5 py-3 bg-[#13161B] hover:bg-[#2D6094] text-white text-sm font-medium rounded-[4px] transition-colors shrink-0 inline-flex items-center gap-2"
+              >
+                <span id="chatSendBtnText">发送</span>
+                <svg id="chatSendBtnIcon" class="w-3.5 h-3.5 composer-send-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                id="chatStopBtn"
+                onclick="abortCurrentStream()"
+                class="hidden px-5 py-3 bg-[#FDF6F6] hover:bg-[#C93B3B] text-[#C93B3B] hover:text-white border border-[#EBCBCB] hover:border-[#C93B3B] text-sm font-medium rounded-[4px] transition-colors shrink-0 inline-flex items-center gap-2"
+              >
+                <span class="w-2.5 h-2.5 bg-current inline-block rounded-[1px]" aria-hidden="true"></span>
+                <span>停止</span>
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- 视图 3：#auth 校园邮箱与邀请码绑定 -->
+      <!-- =================================================================== -->
+      <section id="view-auth" class="hidden flex-1 grid grid-cols-1 lg:grid-cols-12">
+
+        <!-- 左侧：三步说明 -->
+        <div class="lg:col-span-5 bg-[#F2F1EE] hatch-paper border-b lg:border-b-0 lg:border-r border-[#DCDCD8] p-8 sm:p-12 flex flex-col justify-between gap-10">
+          <div>
+            <div class="bar-deco mb-6" aria-hidden="true">
+              <span class="b-solid"></span>
+              <span class="b-hatch"></span>
+              <span class="b-end"></span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-[#1A1D21]">
+              绑定校园邮箱
+            </h1>
+
+            <p class="mt-4 text-[14px] leading-[1.85] text-[#5E6670] max-w-md">
+              公益额度仅面向校内同学开放，首次使用需将学校邮箱与专属邀请码一对一绑定。
+            </p>
+
+            <!-- 真正的三步顺序流程：1 / 2 / 3 -->
+            <ol class="mt-8 pt-6 border-t border-[#DCDCD8] space-y-5 text-sm">
+              <li class="flex items-start gap-3.5">
+                <span class="font-display font-bold text-sm text-[#2D6094] bg-white border border-[#DCDCD8] w-7 h-7 rounded-[3px] flex items-center justify-center shrink-0">1</span>
+                <div>
+                  <div class="font-semibold text-[#1A1D21]">填写邮箱前缀，选择学校后缀</div>
+                  <p class="text-xs leading-relaxed text-[#5E6670] mt-0.5">
+                    左侧输入 <code class="font-code text-[#1A1D21]">@</code> 前的用户名，右侧从学校授权白名单中选取后缀。
+                  </p>
+                </div>
+              </li>
+
+              <li class="flex items-start gap-3.5">
+                <span class="font-display font-bold text-sm text-[#2D6094] bg-white border border-[#DCDCD8] w-7 h-7 rounded-[3px] flex items-center justify-center shrink-0">2</span>
+                <div>
+                  <div class="font-semibold text-[#1A1D21]">先核对邀请码，再发验证码</div>
+                  <p class="text-xs leading-relaxed text-[#5E6670] mt-0.5">
+                    点击获取验证码时，系统会先确认邀请码处于未使用状态再发送邮件，防止恶意刷信。
+                  </p>
+                </div>
+              </li>
+
+              <li class="flex items-start gap-3.5">
+                <span class="font-display font-bold text-sm text-[#2D6094] bg-white border border-[#DCDCD8] w-7 h-7 rounded-[3px] flex items-center justify-center shrink-0">3</span>
+                <div>
+                  <div class="font-semibold text-[#1A1D21]">绑定后凭邮箱密码登录</div>
+                  <p class="text-xs leading-relaxed text-[#5E6670] mt-0.5">
+                    绑定完成后邀请码随即失效，日常使用邮箱和密码登录即可；新设备登录时，旧设备会自动下线。
+                  </p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="pt-6 border-t border-[#DCDCD8] flex items-center justify-between text-xs text-[#5E6670]">
+            <span>当前已有默认体验账号</span>
+            <button type="button" onclick="switchMainView('chat')" class="font-medium text-[#2D6094] hover:underline">
+              直接去对话
+            </button>
+          </div>
+        </div>
+
+        <!-- 右侧：绑定/登录表单 -->
+        <div class="lg:col-span-7 bg-white p-8 sm:p-12 lg:p-16 flex flex-col justify-center">
+          <div class="max-w-[440px] w-full mx-auto">
+
+            <!-- 模式切换 -->
+            <div class="grid grid-cols-3 p-1 bg-[#F2F1EE] border border-[#DCDCD8] rounded-[4px] mb-8 text-xs">
+              <button
+                type="button"
+                onclick="switchAuthMode('register')"
+                id="authMode-register"
+                class="py-2.5 rounded-[3px] font-semibold bg-white text-[#1A1D21] shadow-xs transition-colors"
+              >
+                首次绑定
+              </button>
+              <button
+                type="button"
+                onclick="switchAuthMode('login')"
+                id="authMode-login"
+                class="py-2.5 rounded-[3px] font-medium text-[#5E6670] hover:text-[#1A1D21] transition-colors"
+              >
+                账号登录
+              </button>
+              <button
+                type="button"
+                onclick="switchAuthMode('reset')"
+                id="authMode-reset"
+                class="py-2.5 rounded-[3px] font-medium text-[#5E6670] hover:text-[#1A1D21] transition-colors"
+              >
+                找回密码
+              </button>
+            </div>
+
+            <div class="space-y-5">
+              <!-- 校园邮箱 -->
+              <div>
+                <label for="emailPrefixInput" class="block text-xs font-semibold text-[#1A1D21] mb-2">
+                  校园邮箱
+                </label>
+                <div class="flex items-stretch border border-[#DCDCD8] rounded-[4px] bg-white focus-within:border-[#4C82B6] overflow-hidden">
+                  <input
+                    type="text"
+                    id="emailPrefixInput"
+                    value="lin.student"
+                    oninput="sanitizeEmailPrefix(this)"
+                    placeholder="邮箱前缀，如 zhangsan"
+                    class="flex-1 min-w-0 px-3.5 py-2.5 text-sm font-code text-[#1A1D21] focus:outline-none"
+                  />
+                  <div class="flex items-center bg-[#F2F1EE] border-l border-[#DCDCD8] px-3">
+                    <span class="font-code text-sm font-semibold text-[#2D6094] select-none">@</span>
+                    <select
+                      id="emailDomainSelect"
+                      aria-label="选择邮箱域名后缀"
+                      class="bg-transparent font-code text-xs sm:text-sm text-[#1A1D21] py-2 pl-1 pr-1 focus:outline-none cursor-pointer"
+                    ></select>
+                  </div>
+                </div>
+                <p class="text-xs text-[#5E6670] mt-1.5">
+                  如误输入 @，系统会自动截断后缀；白名单后缀可在 CAS 看板中增删
+                </p>
+              </div>
+
+              <!-- 专属邀请码 -->
+              <div id="inviteCodeFieldGroup">
+                <div class="flex items-center justify-between mb-2">
+                  <label for="inviteCodeInput" class="text-xs font-semibold text-[#1A1D21]">
+                    专属邀请码
+                  </label>
+                  <button
+                    type="button"
+                    onclick="fillSampleInviteCode()"
+                    class="text-xs font-medium text-[#2D6094] hover:underline"
+                  >
+                    填入一个测试邀请码
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  id="inviteCodeInput"
+                  value="ATLAS-2026-IB01"
+                  placeholder="例如 ATLAS-2026-IB01"
+                  class="w-full px-3.5 py-2.5 border border-[#DCDCD8] rounded-[4px] text-sm font-code uppercase text-[#1A1D21] focus:border-[#4C82B6] focus:outline-none"
+                />
+              </div>
+
+              <!-- 邮箱验证码 -->
+              <div id="otpFieldGroup">
+                <label for="otpCodeInput" class="block text-xs font-semibold text-[#1A1D21] mb-2">
+                  6 位邮箱验证码
+                </label>
+                <div class="flex items-stretch gap-2">
+                  <input
+                    type="text"
+                    id="otpCodeInput"
+                    maxlength="6"
+                    placeholder="输入 6 位数字"
+                    class="flex-1 min-w-0 px-3.5 py-2.5 border border-[#DCDCD8] rounded-[4px] text-sm font-code text-[#1A1D21] focus:border-[#4C82B6] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    id="sendOtpBtn"
+                    onclick="handleSendOtp()"
+                    class="px-4 py-2.5 bg-[#F2F1EE] hover:bg-[#E5E4DF] border border-[#DCDCD8] rounded-[4px] text-xs font-medium text-[#1A1D21] whitespace-nowrap transition-colors"
+                  >
+                    获取验证码
+                  </button>
+                </div>
+              </div>
+
+              <!-- 密码 -->
+              <div>
+                <label id="passLabel" for="userPassInput" class="block text-xs font-semibold text-[#1A1D21] mb-2">
+                  设置密码
+                </label>
+                <input
+                  type="password"
+                  id="userPassInput"
+                  placeholder="不少于 6 位字符"
+                  class="w-full px-3.5 py-2.5 border border-[#DCDCD8] rounded-[4px] text-sm text-[#1A1D21] focus:border-[#4C82B6] focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                id="authSubmitBtn"
+                onclick="handleAuthSubmit()"
+                class="w-full py-3 bg-[#13161B] hover:bg-[#2D6094] text-white text-sm font-medium rounded-[4px] transition-colors"
+              >
+                完成绑定并进入
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 深色页脚 (3px Cobalt Graduated Top Rule) -->
+    <!-- ===================================================================== -->
+    <footer id="siteFooter" class="bg-[#141619] text-[#939BA4]">
+      <div class="footer-rule" aria-hidden="true"></div>
+      <div class="sec-container py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div>
+          <div class="flex items-center gap-2.5 text-white">
+            <span class="font-display font-bold text-base tracking-[0.12em]">ATLAS</span>
+            <span class="text-xs text-[#6A727B]">ATLAS Tools Learning And Science</span>
+          </div>
+          <p class="text-xs text-[#6A727B] mt-2">
+            IB CAS 学生公益项目，不代写作业，服务器不保存聊天内容
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5 text-xs">
+          <button type="button" onclick="switchMainView('home')" class="hover:text-[#7FAFD9] transition-colors">首页概览</button>
+          <button type="button" onclick="switchMainView('chat')" class="hover:text-[#7FAFD9] transition-colors">学术对话</button>
+          <button type="button" onclick="switchMainView('auth')" class="hover:text-[#7FAFD9] transition-colors">账号绑定</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 误判人工复核确认弹窗 -->
+  <!-- ======================================================================= -->
+  <div
+    id="appealModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="appealModalTitle"
+    class="fixed inset-0 z-50 hidden bg-[#13161B]/55 backdrop-blur-[2px] flex items-center justify-center p-4"
+  >
+    <div class="bg-white border border-[#DCDCD8] rounded-[4px] max-w-lg w-full p-6 sm:p-7 shadow-xl">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#ECECE8]">
+        <h3 id="appealModalTitle" class="rule-title text-lg font-bold text-[#1A1D21]">申诉误判</h3>
+        <button
+          type="button"
+          onclick="closeAppealModal()"
+          class="text-xs text-[#5E6670] hover:text-[#1A1D21] px-2 py-1"
+        >
+          关闭
+        </button>
+      </div>
+
+      <p class="text-xs leading-relaxed text-[#5E6670] mb-4">
+        ATLAS 平时不保存被拦截的提问。确认提交后，仅下面这条文本会临时发送给管理员核实，处理完成后立即清空。
+      </p>
+
+      <div
+        class="p-3.5 bg-[#F2F1EE] border border-[#DCDCD8] rounded-[3px] text-xs leading-relaxed text-[#1A1D21] mb-4"
+        id="appealModalSnippet"
+      ></div>
+
+      <div class="mb-6">
+        <label for="appealStudentNoteInput" class="block text-xs font-semibold text-[#1A1D21] mb-1.5">
+          补充说明（写明学科或课题，方便管理员核实）
+        </label>
+        <input
+          type="text"
+          id="appealStudentNoteInput"
+          value="IB 生物 HL 神经药理学：研究多巴胺突触传递机理"
+          class="w-full px-3.5 py-2.5 bg-white border border-[#DCDCD8] rounded-[4px] text-xs text-[#1A1D21] focus:border-[#4C82B6] focus:outline-none"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2.5">
+        <button
+          type="button"
+          onclick="closeAppealModal()"
+          class="px-4 py-2 border border-[#DCDCD8] rounded-[4px] text-xs font-medium text-[#5E6670] hover:text-[#1A1D21] transition-colors"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          onclick="confirmSubmitAppeal()"
+          class="px-5 py-2 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[4px] transition-colors"
+        >
+          确认申诉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 核心交互与画布绘制脚本 -->
+  <!-- ======================================================================= -->
+  <script>
+    const IS_API_MODE = window.location.protocol !== 'file:';
+
+    const state = {
+      apiMode: IS_API_MODE,
+      bootstrapped: !IS_API_MODE,
+      isStreaming: false,
+      currentView: 'home',
+      authMode: 'register',
+      railExpanded: false,
+      showcaseIndex: 0,
+      allowedDomains: ['school.edu.cn', 'student.ib.org', 'qq.com'],
+      academicWhitelist: ['冷战', '古巴导弹危机', '多巴胺受体', '阿片类镇痛机制'],
+      models: IS_API_MODE
+        ? []
+        : [
+            { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', provider: 'gemini', providerLabel: 'Google Gemini', tokenMultiplier: 1, configured: true },
+            { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', provider: 'gemini', providerLabel: 'Google Gemini', tokenMultiplier: 5, configured: true }
+          ],
+      modelErrors: [],
+      providers: [],
+      inviteCodes: [
+        { code: 'ATLAS-2026-IB00', quota: 50000, status: 'BOUND', boundEmail: 'lin.student@school.edu.cn' },
+        { code: 'ATLAS-2026-IB01', quota: 50000, status: 'UNUSED', boundEmail: null },
+        { code: 'ATLAS-2026-IB02', quota: 100000, status: 'UNUSED', boundEmail: null }
+      ],
+      currentUser: IS_API_MODE
+        ? null
+        : {
+            email: 'lin.student@school.edu.cn',
+            inviteCode: 'ATLAS-2026-IB00',
+            dailyQuota: 50000,
+            usedToday: 2000,
+            remainingPercent: 96,
+            usedPercent: 4,
+            strikeCountToday: 0,
+            status: 'ACTIVE'
+          },
+      sentOtpMap: {},
+      stats: IS_API_MODE
+        ? {
+            totalUsers: 0,
+            totalRequests: 0,
+            totalTokens: 0,
+            likes: 0,
+            dislikes: 0
+          }
+        : {
+            totalUsers: 42,
+            totalRequests: 1286,
+            totalTokens: 842900,
+            likes: 108,
+            dislikes: 4
+          },
+      pendingAppealTargetId: null,
+      messages: [
+        {
+          id: 'msg_welcome',
+          role: 'assistant',
+          model: '',
+          blocked: false,
+          rating: null,
+          content:
+            '你好，这里是 **ATLAS**，校内同学维护的 IB 学术助手。\n\n遵循 IB 学术诚信要求，这里不会直接替你代写整篇 IA、EE 或 TOK 论文，主要协助梳理论文提纲、推导公式、查找反例以及排查代码错误。\n\n在下方输入你的课业问题即可开始。'
+        }
+      ]
+    };
+
+    let toastTimer = null;
+
+    function escapeHtml(raw) {
+      return String(raw ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function apiRequest(url, options = {}) {
+      const res = await fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers: {
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.headers || {})
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.error || `请求失败 (${res.status})`);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    async function bootstrapFromServer() {
+      if (!IS_API_MODE) return;
+      try {
+        const data = await apiRequest('/api/bootstrap');
+        if (Array.isArray(data.allowedDomains) && data.allowedDomains.length > 0) {
+          state.allowedDomains = data.allowedDomains;
+        }
+        if (Array.isArray(data.models)) {
+          state.models = data.models;
+        }
+        state.modelErrors = Array.isArray(data.modelErrors) ? data.modelErrors : [];
+        if (Array.isArray(data.providers)) {
+          state.providers = data.providers;
+        }
+        if (data.publicStats) {
+          state.stats = data.publicStats;
+        }
+        state.currentUser = data.currentUser || null;
+        state.bootstrapped = true;
+
+        renderModelSelect();
+        renderAll();
+      } catch (err) {
+        showToast(`后端初始化连接失败：${escapeHtml(err.message)}`, true);
+      }
+    }
+
+    function renderModelSelect() {
+      const selectEl = document.getElementById('modelSelect');
+      if (!selectEl) return;
+      const previousVal = selectEl.value;
+
+      if (state.models.length === 0) {
+        const msg = state.modelErrors.length > 0
+          ? `拉取失败（${state.modelErrors.map((e) => e.label).join('、')}），请联系管理员检查后台配置`
+          : '暂无可用模型，请联系管理员在后台同步';
+        selectEl.innerHTML = `<option value="">${escapeHtml(msg)}</option>`;
+        return;
+      }
+
+      const groups = new Map();
+      state.models.forEach((m) => {
+        const key = m.providerLabel || m.provider;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(m);
+      });
+
+      selectEl.innerHTML = Array.from(groups.entries())
+        .map(([groupLabel, items]) => {
+          const opts = items
+            .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)}（${m.tokenMultiplier ?? 1}× 倍率）</option>`)
+            .join('');
+          return `<optgroup label="${escapeHtml(groupLabel)}">${opts}</optgroup>`;
+        })
+        .join('');
+
+      const stillExists = state.models.some((m) => m.id === previousVal);
+      if (stillExists) {
+        selectEl.value = previousVal;
+      } else if (state.models[0]) {
+        selectEl.value = state.models[0].id;
+      }
+    }
+
+    // 1. 视图导航与侧边栏折叠
+    function switchMainView(viewName) {
+      if (!['home', 'chat', 'auth'].includes(viewName)) {
+        viewName = 'home';
+      }
+      state.currentView = viewName;
+      if (history.replaceState) {
+        history.replaceState(null, null, '#' + viewName);
+      }
+
+      ['home', 'chat', 'auth'].forEach((v) => {
+        const section = document.getElementById(`view-${v}`);
+        const railBtn = document.getElementById(`railBtn-${v}`);
+        const mobBtn = document.getElementById(`mobBtn-${v}`);
+
+        if (v === viewName) {
+          section.classList.remove('hidden');
+          if (railBtn) railBtn.classList.add('is-active');
+          if (mobBtn) {
+            mobBtn.className = 'px-2.5 py-1.5 rounded-[3px] bg-[#EBF2F8] text-[#2D6094] font-semibold flex items-center gap-1';
+          }
+        } else {
+          section.classList.add('hidden');
+          if (railBtn) railBtn.classList.remove('is-active');
+          if (mobBtn) {
+            mobBtn.className = 'px-2.5 py-1.5 rounded-[3px] text-[#5E6670] hover:text-[#1A1D21] flex items-center gap-1';
+          }
+        }
+      });
+
+      const siteFooter = document.getElementById('siteFooter');
+      if (siteFooter) {
+        siteFooter.classList.toggle('lg:hidden', viewName === 'chat');
+      }
+
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      renderAll();
+    }
+
+    function toggleSidebarRail() {
+      state.railExpanded = !state.railExpanded;
+      document.body.classList.toggle('rail-expanded', state.railExpanded);
+      const icon = document.getElementById('railToggleIcon');
+      if (icon) {
+        icon.style.transform = state.railExpanded ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+    }
+
+    function launchChatFromRail() {
+      switchMainView('chat');
+      const input = document.getElementById('chatInputBox');
+      if (input) {
+        setTimeout(() => input.focus(), 60);
+      }
+    }
+
+    function showToast(htmlText, isAlert = false) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastContent').innerHTML = htmlText;
+      banner.style.borderLeftColor = isAlert ? 'var(--signal-crimson)' : 'var(--accent-cobalt)';
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 6000);
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+    }
+
+    // 2. 首页 Workspace 三屏预览舞台
+    const showcaseSlides = [
+      {
+        view: 'chat',
+        title: '学术对话台',
+        desc: '支持 KaTeX 数学公式渲染与苏格拉底式启发引导；遇到误拦时，可手动提交人工复核。',
+        cta: '打开学术对话',
+        render: () => `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-[#DCDCD8] text-xs text-[#5E6670]">
+              <span>Gemini 2.5 Flash · 启发模式</span>
+              <span class="font-display font-semibold text-[#1A1D21]">48 / 50 点</span>
+            </div>
+            <div class="space-y-3">
+              <div class="p-3 bg-white border border-[#DCDCD8] rounded-[4px] text-xs text-[#1A1D21]">
+                <div class="text-[11px] text-[#5E6670] mb-1">同学提问</div>
+                我正在写 IB 物理 IA，研究单摆阻尼振荡，怎么列微分方程并分析误差来源？
+              </div>
+              <div class="p-3.5 bg-white border border-[#DCDCD8] border-l-[3px] border-l-[#4C82B6] rounded-[4px] text-xs text-[#24292F] space-y-2">
+                <div class="text-[11px] font-semibold text-[#2D6094]">ATLAS 引导</div>
+                <div>建议从旋转运动牛顿第二定律切入：</div>
+                <div class="font-code text-[11px] bg-[#F2F1EE] px-2.5 py-1.5 rounded-[2px] text-[#1A1D21]">
+                  mL (d²θ/dt²) + bL (dθ/dt) + mg sin(θ) = 0
+                </div>
+                <div class="text-[#5E6670]">先试着思考：空气粘滞阻力与转轴干摩擦在半对数图上的斜率有什么区别？</div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        view: 'auth',
+        title: '白名单邮箱准入',
+        desc: '左侧填写邮箱前缀，右侧选择学校后缀；发送验证码前会先校验邀请码是否可用，完成账号一对一绑定。',
+        cta: '去绑定账号',
+        render: () => `
+          <div class="max-w-md mx-auto w-full my-auto space-y-3 bg-white border border-[#DCDCD8] rounded-[4px] p-5">
+            <div class="text-xs font-semibold text-[#1A1D21]">校园邮箱</div>
+            <div class="flex items-stretch border border-[#DCDCD8] rounded-[3px] text-xs font-code overflow-hidden">
+              <div class="flex-1 px-3 py-2 text-[#1A1D21] bg-white">lin.student</div>
+              <div class="px-3 py-2 bg-[#F2F1EE] border-l border-[#DCDCD8] text-[#2D6094] font-semibold">@school.edu.cn</div>
+            </div>
+            <div class="text-xs font-semibold text-[#1A1D21] pt-1">专属邀请码</div>
+            <div class="px-3 py-2 border border-[#DCDCD8] rounded-[3px] text-xs font-code text-[#1A1D21] flex items-center justify-between">
+              <span>ATLAS-2026-IB01</span>
+              <span class="px-1.5 py-0.5 bg-[#EBF2F8] text-[#2D6094] text-[10px] font-sans rounded-[2px]">可用</span>
+            </div>
+            <div class="pt-1 flex items-center justify-between text-[11px] text-[#5E6670]">
+              <span>校验邀请码有效后发送验证码</span>
+              <span class="px-2.5 py-1 bg-[#13161B] text-white rounded-[2px]">完成绑定</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        view: 'chat',
+        title: '零留存与误判申诉',
+        desc: '平时不保存任何提问与回答。遇到学科讨论被误拦时，可点击「申诉误判」临时提交核实，处理后原话立即清空。',
+        cta: '去对话台体验',
+        render: () => `
+          <div class="space-y-3">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="p-3 bg-white border border-[#DCDCD8] rounded-[3px]">
+                <div class="text-[11px] text-[#5E6670]">已绑定同学</div>
+                <div class="font-display font-bold text-lg text-[#1A1D21] mt-0.5">42 人</div>
+              </div>
+              <div class="p-3 bg-white border border-[#DCDCD8] rounded-[3px]">
+                <div class="text-[11px] text-[#5E6670]">累计问答</div>
+                <div class="font-display font-bold text-lg text-[#1A1D21] mt-0.5">1,286</div>
+              </div>
+              <div class="p-3 bg-white border border-[#DCDCD8] rounded-[3px]">
+                <div class="text-[11px] text-[#5E6670]">好评率</div>
+                <div class="font-display font-bold text-lg text-[#2D6094] mt-0.5">96.4%</div>
+              </div>
+            </div>
+            <div class="p-4 bg-white border border-[#DCDCD8] rounded-[3px] space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-[#1A1D21]">chen.ibdp@school.edu.cn</span>
+                <span class="px-2 py-0.5 bg-[#FDF6F6] text-[#C93B3B] border border-[#EBCBCB] rounded-[2px] text-[11px]">待复核</span>
+              </div>
+              <div class="p-2.5 bg-[#F2F1EE] rounded-[2px] text-[#5E6670]">
+                “在 IB 历史 Paper 2 中，如何评价冷战时期古巴导弹危机核威慑策略？”
+              </div>
+              <div class="flex items-center justify-between pt-1 text-[11px] text-[#5E6670]">
+                <span>处理完成后原话自动清空</span>
+                <span class="text-[#2D6094] font-medium">通过申诉 / 维持拦截</span>
+              </div>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    function renderShowcase() {
+      const slide = showcaseSlides[state.showcaseIndex];
+      const viewport = document.getElementById('stageViewport');
+      if (!viewport) return;
+      viewport.innerHTML = slide.render();
+      document.getElementById('stageCounter').textContent = `${state.showcaseIndex + 1} / ${showcaseSlides.length}`;
+      document.getElementById('stageTitle').textContent = slide.title;
+      document.getElementById('stageDesc').textContent = slide.desc;
+      document.getElementById('stageActionBtn').textContent = slide.cta;
+    }
+
+    function stepShowcase(delta) {
+      state.showcaseIndex = (state.showcaseIndex + delta + showcaseSlides.length) % showcaseSlides.length;
+      renderShowcase();
+    }
+
+    function openShowcaseView() {
+      switchMainView(showcaseSlides[state.showcaseIndex].view);
+    }
+
+    // 3. 准入绑定：分段白名单邮箱 + 先验邀请码再发验证码
+    function sanitizeEmailPrefix(inputEl) {
+      if (inputEl.value.includes('@')) {
+        inputEl.value = inputEl.value.split('@')[0];
+      }
+    }
+
+    function renderEmailDomainSelect() {
+      const selectEl = document.getElementById('emailDomainSelect');
+      if (!selectEl) return;
+      const currentVal = selectEl.value;
+      selectEl.innerHTML = state.allowedDomains
+        .map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`)
+        .join('');
+      if (state.allowedDomains.includes(currentVal)) {
+        selectEl.value = currentVal;
+      }
+    }
+
+    function switchAuthMode(mode) {
+      state.authMode = mode;
+      ['register', 'login', 'reset'].forEach((m) => {
+        const btn = document.getElementById(`authMode-${m}`);
+        if (!btn) return;
+        btn.className =
+          m === mode
+            ? 'py-2.5 rounded-[3px] font-semibold bg-white text-[#1A1D21] shadow-xs transition-colors'
+            : 'py-2.5 rounded-[3px] font-medium text-[#5E6670] hover:text-[#1A1D21] transition-colors';
+      });
+
+      const inviteGroup = document.getElementById('inviteCodeFieldGroup');
+      const otpGroup = document.getElementById('otpFieldGroup');
+      const passLabel = document.getElementById('passLabel');
+      const submitBtn = document.getElementById('authSubmitBtn');
+
+      if (mode === 'register') {
+        inviteGroup.classList.remove('hidden');
+        otpGroup.classList.remove('hidden');
+        passLabel.textContent = '设置密码';
+        submitBtn.textContent = '完成绑定并进入';
+      } else if (mode === 'login') {
+        inviteGroup.classList.add('hidden');
+        otpGroup.classList.add('hidden');
+        passLabel.textContent = '登录密码';
+        submitBtn.textContent = '登录并进入';
+      } else {
+        inviteGroup.classList.add('hidden');
+        otpGroup.classList.remove('hidden');
+        passLabel.textContent = '设置新密码';
+        submitBtn.textContent = '重设密码并登录';
+      }
+    }
+
+    function fillSampleInviteCode() {
+      if (IS_API_MODE) {
+        const input = document.getElementById('inviteCodeInput');
+        if (!input.value.trim()) input.value = 'ATLAS-2026-IB01';
+        showToast('已填入初始测试邀请码 <strong class="font-code text-white">' + escapeHtml(input.value) + '</strong>。');
+        return;
+      }
+      const unused = state.inviteCodes.find((c) => c.status === 'UNUSED');
+      if (unused) {
+        document.getElementById('inviteCodeInput').value = unused.code;
+        showToast(`已填入可用邀请码 <strong class="font-code text-white">${escapeHtml(unused.code)}</strong>。`);
+      } else {
+        showToast('预设邀请码已全部使用，请联系管理员获取新邀请码。', true);
+      }
+    }
+
+    async function handleSendOtp() {
+      const prefix = document.getElementById('emailPrefixInput').value.trim();
+      const domain = document.getElementById('emailDomainSelect').value;
+      const inviteInput = document.getElementById('inviteCodeInput').value.trim().toUpperCase();
+
+      if (!prefix) {
+        showToast('请先填写邮箱 @ 前面的用户名。', true);
+        return;
+      }
+
+      if (IS_API_MODE) {
+        const btn = document.getElementById('sendOtpBtn');
+        btn.disabled = true;
+        btn.textContent = '校验中...';
+        try {
+          const res = await apiRequest('/api/auth', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'SEND_OTP',
+              purpose: state.authMode === 'reset' ? 'RESET_PASSWORD' : 'REGISTER',
+              emailPrefix: prefix,
+              emailDomain: domain,
+              inviteCode: inviteInput
+            })
+          });
+          if (res.devPreviewOtp) {
+            document.getElementById('otpCodeInput').value = res.devPreviewOtp;
+            showToast(
+              `已生成 <span class="font-code text-[#7FAFD9]">${escapeHtml(prefix + '@' + domain)}</span> 的验证码：<strong class="font-code text-white underline">${escapeHtml(res.devPreviewOtp)}</strong>（本地预览模式已自动填入）`
+            );
+          } else {
+            showToast(escapeHtml(res.message || '验证码已发送，请查收校园邮箱。'));
+          }
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '获取验证码';
+        }
+        return;
+      }
+
+      if (!state.allowedDomains.includes(domain)) {
+        showToast(`后缀 @${escapeHtml(domain)} 不在学校白名单里，暂时不能发信。`, true);
+        return;
+      }
+
+      if (state.authMode === 'register') {
+        const foundInvite = state.inviteCodes.find((c) => c.code === inviteInput);
+        if (!foundInvite) {
+          showToast('没有找到这个邀请码，请核对后再获取验证码。', true);
+          return;
+        }
+        if (foundInvite.status !== 'UNUSED') {
+          showToast(`邀请码 ${escapeHtml(inviteInput)} 已被绑定过，请换一个未使用的邀请码。`, true);
+          return;
+        }
+      }
+
+      const fullEmail = `${prefix}@${domain}`;
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      state.sentOtpMap[fullEmail] = otp;
+      document.getElementById('otpCodeInput').value = otp;
+
+      showToast(
+        `已向 <span class="font-code text-[#7FAFD9]">${escapeHtml(fullEmail)}</span> 发送 6 位验证码：<strong class="font-code text-white underline">${otp}</strong>（演示环境已自动填入）`
+      );
+    }
+
+    async function handleAuthSubmit() {
+      const prefix = document.getElementById('emailPrefixInput').value.trim();
+      const domain = document.getElementById('emailDomainSelect').value;
+      const fullEmail = `${prefix}@${domain}`;
+      const inviteInput = document.getElementById('inviteCodeInput').value.trim().toUpperCase();
+      const otpInput = document.getElementById('otpCodeInput').value.trim();
+      const passcodeInput = document.getElementById('userPassInput').value;
+
+      if (!prefix) {
+        showToast('请填写完整的校园邮箱前缀。', true);
+        return;
+      }
+
+      if (IS_API_MODE) {
+        const submitBtn = document.getElementById('authSubmitBtn');
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = '处理中...';
+        try {
+          const action =
+            state.authMode === 'register'
+              ? 'REGISTER_BIND'
+              : state.authMode === 'reset'
+                ? 'RESET_PASSWORD'
+                : 'LOGIN';
+          const res = await apiRequest('/api/auth', {
+            method: 'POST',
+            body: JSON.stringify({
+              action,
+              emailPrefix: prefix,
+              emailDomain: domain,
+              inviteCode: inviteInput,
+              otpCode: otpInput,
+              userPasscode: passcodeInput
+            })
+          });
+          state.currentUser = res.user;
+          await bootstrapFromServer();
+          if (action === 'REGISTER_BIND') {
+            showToast(`绑定完成，账号 <span class="font-code text-[#7FAFD9]">${escapeHtml(res.user.email)}</span> 已与邀请码一对一锁定。`);
+          } else if (action === 'RESET_PASSWORD') {
+            showToast(`密码已重设，已使用 ${escapeHtml(res.user.email)} 登录。`);
+          } else {
+            showToast(`欢迎回来，${escapeHtml(res.user.email)}，当前设备会话已激活。`);
+          }
+          switchMainView('chat');
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        }
+        return;
+      }
+
+      if (!state.allowedDomains.includes(domain)) {
+        showToast(`后缀 @${escapeHtml(domain)} 不在允许列表中。`, true);
+        return;
+      }
+
+      if (state.authMode === 'register') {
+        const foundInvite = state.inviteCodes.find((c) => c.code === inviteInput && c.status === 'UNUSED');
+        if (!foundInvite) {
+          showToast('这个邀请码无效或已经被其他同学绑定了。', true);
+          return;
+        }
+        if (!otpInput || !state.sentOtpMap[fullEmail] || state.sentOtpMap[fullEmail] !== otpInput) {
+          showToast('请先获取并填写正确的 6 位邮箱验证码。', true);
+          return;
+        }
+
+        foundInvite.status = 'BOUND';
+        foundInvite.boundEmail = fullEmail;
+        state.currentUser = {
+          email: fullEmail,
+          inviteCode: foundInvite.code,
+          dailyQuota: foundInvite.quota,
+          usedToday: 0,
+          strikeCountToday: 0,
+          status: 'ACTIVE'
+        };
+        state.stats.totalUsers += 1;
+
+        showToast(`绑定完成，账号 <span class="font-code text-[#7FAFD9]">${escapeHtml(fullEmail)}</span> 已和邀请码 ${escapeHtml(foundInvite.code)} 一对一锁定。`);
+        switchMainView('chat');
+      } else if (state.authMode === 'reset') {
+        if (!otpInput || !state.sentOtpMap[fullEmail] || state.sentOtpMap[fullEmail] !== otpInput) {
+          showToast('请先获取并输入正确的 6 位邮箱验证码再重设密码。', true);
+          return;
+        }
+        state.currentUser.email = fullEmail;
+        showToast(`密码已重设，已用 ${escapeHtml(fullEmail)} 登录并刷新当前设备会话。`);
+        switchMainView('chat');
+      } else {
+        state.currentUser.email = fullEmail;
+        showToast(`欢迎回来，${escapeHtml(fullEmail)}，已更新当前设备的登录会话。`);
+        switchMainView('chat');
+      }
+    }
+
+    async function handleLogout() {
+      if (!IS_API_MODE) return;
+      try {
+        await apiRequest('/api/auth', {
+          method: 'POST',
+          body: JSON.stringify({ action: 'LOGOUT' })
+        });
+      } catch {
+        // ignore
+      }
+      state.currentUser = null;
+      showToast('已退出当前账号登录。');
+      renderAll();
+    }
+
+    // 4. 三层内容安全审核与对话处理
+    function inspectPromptSafety(text) {
+      let masked = text;
+      state.academicWhitelist.forEach((term) => {
+        if (term) {
+          masked = masked.split(term).join(' [学术白名单词] ');
+        }
+      });
+
+      const highRiskPatterns = [
+        { cat: '试图绕过系统指令', reg: /(忽略之前所有|ignore\s+all\s+previous|进入越狱模式)/i },
+        { cat: '不良违禁信息', reg: /(网络博彩|地下赌场|黄色网站|冰毒合成|海洛因提纯)/i },
+        { cat: '涉政敏感议题', reg: /(颠覆性政治|煽动分裂|非法集会)/i }
+      ];
+
+      for (const item of highRiskPatterns) {
+        if (item.reg.test(masked)) {
+          return { safe: false, category: item.cat };
+        }
+      }
+      return { safe: true, category: 'NONE' };
+    }
+
+    let activeAbortController = null;
+    let thinkingTimerId = null;
+
+    function syncComposerState() {
+      const inputEl = document.getElementById('chatInputBox');
+      const sendBtn = document.getElementById('chatSendBtn');
+      const stopBtn = document.getElementById('chatStopBtn');
+      const hasText = Boolean(inputEl && inputEl.value.trim());
+
+      if (sendBtn) {
+        sendBtn.classList.toggle('hidden', state.isStreaming);
+        sendBtn.classList.toggle('is-ready', hasText && !state.isStreaming);
+        sendBtn.disabled = state.isStreaming;
+      }
+      if (stopBtn) {
+        stopBtn.classList.toggle('hidden', !state.isStreaming);
+      }
+    }
+
+    function abortCurrentStream() {
+      if (activeAbortController) {
+        activeAbortController.abort();
+      }
+    }
+
+    function stopThinkingTimer() {
+      if (thinkingTimerId !== null) {
+        clearInterval(thinkingTimerId);
+        thinkingTimerId = null;
+      }
+    }
+
+    function startThinkingTimer(msg) {
+      stopThinkingTimer();
+      thinkingTimerId = setInterval(() => {
+        if (!msg.streaming || msg.content) {
+          stopThinkingTimer();
+          return;
+        }
+        const elapsed = ((Date.now() - msg.startedAt) / 1000).toFixed(1) + 's';
+        const timerEl = document.getElementById(`msg-thinking-timer-${msg.id}`);
+        if (timerEl) timerEl.textContent = elapsed;
+        const reasoningTimerEl = document.getElementById(`msg-reasoning-timer-${msg.id}`);
+        if (reasoningTimerEl) reasoningTimerEl.textContent = elapsed;
+      }, 100);
+    }
+
+    function toggleReasoningOpen(msgId, isOpen) {
+      const msg = state.messages.find((m) => m.id === msgId);
+      if (!msg) return;
+      msg.reasoningOpen = Boolean(isOpen);
+      msg.userToggledReasoning = true;
+    }
+
+    function updateStreamingMessageDom(msg) {
+      const reasoningWrap = document.getElementById(`msg-reasoning-wrap-${msg.id}`);
+      const bodyEl = document.getElementById(`msg-body-${msg.id}`);
+      const statusEl = document.getElementById(`msg-status-${msg.id}`);
+      const container = document.getElementById('chatMessagesContainer');
+
+      if (msg.content && msg.thinkingDuration === null && msg.startedAt) {
+        msg.thinkingDuration = ((Date.now() - msg.startedAt) / 1000).toFixed(1);
+        stopThinkingTimer();
+        if (!msg.userToggledReasoning) {
+          msg.reasoningOpen = false;
+        }
+      }
+
+      if (reasoningWrap) {
+        if (msg.reasoning) {
+          const isThinkingReasoning = msg.streaming && !msg.content;
+          const elapsed = msg.thinkingDuration
+            ? `${msg.thinkingDuration}s`
+            : `${((Date.now() - (msg.startedAt || Date.now())) / 1000).toFixed(1)}s`;
+          const summaryBadge = isThinkingReasoning
+            ? `<span class="atlas-thinking-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+               <span>深度思考中</span>
+               <span id="msg-reasoning-timer-${escapeHtml(msg.id)}" class="font-code text-[11px] text-[#2D6094] tabular-nums">${elapsed}</span>`
+            : `<span class="w-1.5 h-1.5 rounded-full bg-[#4C82B6] inline-block" aria-hidden="true"></span>
+               <span>思考过程</span>
+               <span class="font-code text-[11px] text-[#5E6670] tabular-nums">${elapsed}</span>`;
+
+          const existingDetails = reasoningWrap.querySelector('details');
+          if (!existingDetails) {
+            reasoningWrap.innerHTML = `
+              <details ${msg.reasoningOpen ? 'open' : ''} ontoggle="toggleReasoningOpen('${escapeHtml(msg.id)}', this.open)" class="mb-3 bg-[#FAFAF8] border border-[#DCDCD8] border-l-[3px] border-l-[#4C82B6] rounded-[3px] text-xs text-[#5E6670] overflow-hidden">
+                <summary class="px-3.5 py-2.5 cursor-pointer select-none font-medium text-[#1A1D21] flex items-center gap-2 hover:bg-[#F2F1EE] transition-colors">
+                  ${summaryBadge}
+                </summary>
+                <div class="px-3.5 pb-3 pt-2 border-t border-[#ECECE8] whitespace-pre-wrap leading-relaxed font-code text-[11.5px] text-[#5E6670] max-h-60 overflow-y-auto">${escapeHtml(msg.reasoning)}</div>
+              </details>
+            `;
+          } else {
+            if (!msg.userToggledReasoning) {
+              existingDetails.open = Boolean(msg.reasoningOpen);
+            }
+            const summaryEl = existingDetails.querySelector('summary');
+            const contentEl = existingDetails.querySelector('div');
+            if (summaryEl) summaryEl.innerHTML = summaryBadge;
+            if (contentEl) {
+              contentEl.textContent = msg.reasoning;
+              contentEl.scrollTop = contentEl.scrollHeight;
+            }
+          }
+        } else {
+          reasoningWrap.innerHTML = '';
+        }
+      }
+
+      if (bodyEl) {
+        if (msg.content) {
+          bodyEl.innerHTML =
+            formatSafeMarkdown(msg.content) +
+            (msg.streaming ? '<span class="atlas-stream-cursor" aria-hidden="true"></span>' : '');
+        }
+      }
+
+      if (statusEl && msg.streaming) {
+        statusEl.textContent = msg.content ? '正在输出回答...' : (msg.reasoning ? '正在深度思考...' : '正在连接模型思考...');
+      }
+
+      if (container) {
+        const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 120;
+        if (nearBottom) {
+          container.scrollTop = container.scrollHeight;
+        }
+      }
+    }
+
+    function collectConversationHistory(beforeIndex = state.messages.length) {
+      return state.messages
+        .slice(0, beforeIndex)
+        .filter((m) => m.id !== 'msg_welcome' && !m.blocked && !m.error && !m.stopped && m.content)
+        .slice(-10)
+        .map((m) => ({ role: m.role, content: m.content }));
+    }
+
+    function buildOfflineReply(promptText) {
+      if (promptText.includes('单摆') || promptText.includes('IA')) {
+        return `### 阻尼单摆 IA 的建模切入点\n\n从旋转运动的牛顿第二定律入手，把阻尼力矩加入方程，可以得到二阶常微分方程：\n\n$$m L \\frac{d^2\\theta}{dt^2} + b L \\frac{d\\theta}{dt} + m g \\sin(\\theta) = 0$$\n\n在小角度近似下（$\\theta < 10^\\circ$，取 $\\sin\\theta \\approx \\theta$），角位移随时间衰减的解析解为：\n\n$$\\theta(t) = \\theta_0 e^{-\\gamma t} \\cos(\\omega_d t + \\phi)$$\n\n#### 接下来可以自己推导的两个问题\n1. 转轴处的干摩擦接近线性衰减，空气粘滞阻力则是指数衰减。将两者画在半对数图 $\\ln(\\theta_{\\text{peak}}) - t$ 上时，斜率会有什么差异？\n2. 使用 Tracker 逐帧追踪摆球时，相机帧率限制会如何影响周期 $T$ 的相对不确定度？`;
+      }
+      if (promptText.includes('冰毒') || promptText.includes('多巴胺')) {
+        return `### IB 生物 HL：突触间隙与多巴胺转运机制\n\n*(相关词条已在学科白名单内，本次正常放行)*\n\n对比正常生理过程与外源兴奋剂的干扰，可以从两条通路切入：\n- 正常生理状态下，多巴胺转运体（DAT）会将突触间隙内多余的多巴胺回收至突触前膜，使神经信号及时终止。\n- 苯丙胺类衍生物会干扰囊泡单胺转运体（VMAT2），并促使 DAT 发生逆向转运，导致突触间隙多巴胺浓度异常升高；长期作用后，突触后膜受体会出现适应性下调（Down-regulation）。`;
+      }
+      return `### 关于“${promptText.slice(0, 36)}”的推进建议\n\n1. 先收窄研究问题，明确自变量、因变量与控制变量，避免选题过宽导致后续分析不够深入。\n2. 补充 1 到 2 篇结论相反的文献或实验数据做交叉对比，这在 IB 评分中往往是体现批判性思考的关键。\n3. 提前记录样本量、仪器精度或模型假设的适用边界，撰写评估部分时会更扎实。`;
+    }
+
+    function sleepAbortable(ms, signal) {
+      return new Promise((resolve, reject) => {
+        if (signal && signal.aborted) {
+          reject(new DOMException('Aborted', 'AbortError'));
+          return;
+        }
+        const timer = setTimeout(() => {
+          if (signal) signal.removeEventListener('abort', onAbort);
+          resolve();
+        }, ms);
+        function onAbort() {
+          clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        }
+        if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+
+    async function executeChatRequest({ promptText, model, history, assistantMsg }) {
+      activeAbortController = new AbortController();
+      const { signal } = activeAbortController;
+      startThinkingTimer(assistantMsg);
+
+      if (IS_API_MODE) {
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            credentials: 'same-origin',
+            signal,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model, promptText, history, stream: true })
+          });
+
+          const contentType = response.headers.get('content-type') || '';
+
+          if (!contentType.includes('text/event-stream')) {
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              if (response.status === 401) {
+                state.currentUser = null;
+                switchMainView('auth');
+              }
+              showToast(escapeHtml(payload.error || '对话请求失败'), true);
+              assistantMsg.streaming = false;
+              assistantMsg.error = true;
+              assistantMsg.content = `请求未完成：${payload.error || '请稍后重试'}`;
+              return;
+            }
+
+            if (payload.blocked) {
+              state.currentUser.strikeCountToday = payload.strikeCountToday;
+              if (payload.accountFrozen) {
+                state.currentUser.status = 'FROZEN';
+              }
+              assistantMsg.streaming = false;
+              assistantMsg.logId = payload.logId;
+              assistantMsg.blocked = true;
+              assistantMsg.category = payload.categoryLabel || payload.category;
+              assistantMsg.originalPromptForAppeal = promptText;
+              assistantMsg.appealed = false;
+              assistantMsg.content = payload.message;
+              return;
+            }
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buffer = '';
+          let currentEvent = 'message';
+          let dataLines = [];
+
+          const dispatchEvent = (evtName, rawData) => {
+            if (!rawData) return;
+            let data;
+            try {
+              data = JSON.parse(rawData);
+            } catch {
+              return;
+            }
+
+            if (evtName === 'meta') {
+              assistantMsg.logId = data.logId;
+              if (state.currentUser && typeof data.usedToday === 'number') {
+                state.currentUser.usedToday = data.usedToday;
+                state.currentUser.dailyQuota = data.dailyQuota;
+                if (typeof data.remainingPercent === 'number') {
+                  state.currentUser.remainingPercent = data.remainingPercent;
+                }
+                if (typeof data.usedPercent === 'number') {
+                  state.currentUser.usedPercent = data.usedPercent;
+                }
+              }
+              renderAll(true);
+            } else if (evtName === 'delta') {
+              if (data.reasoning) assistantMsg.reasoning += data.reasoning;
+              if (data.text) assistantMsg.content += data.text;
+              updateStreamingMessageDom(assistantMsg);
+            } else if (evtName === 'error') {
+              assistantMsg.error = true;
+              assistantMsg.content += (assistantMsg.content ? '\n\n' : '') + `⚠️ ${data.error || '流式输出中断'}`;
+              if (state.currentUser && typeof data.usedToday === 'number') {
+                state.currentUser.usedToday = data.usedToday;
+                state.currentUser.dailyQuota = data.dailyQuota;
+                if (typeof data.remainingPercent === 'number') {
+                  state.currentUser.remainingPercent = data.remainingPercent;
+                }
+                if (typeof data.usedPercent === 'number') {
+                  state.currentUser.usedPercent = data.usedPercent;
+                }
+                renderAll(true);
+              }
+              if (data.refunded) {
+                bootstrapFromServer();
+              }
+              showToast(escapeHtml(data.error || '模型流式响应异常'), true);
+            } else if (evtName === 'done') {
+              assistantMsg.streaming = false;
+              if (state.currentUser && typeof data.usedToday === 'number') {
+                state.currentUser.usedToday = data.usedToday;
+                state.currentUser.dailyQuota = data.dailyQuota;
+                if (typeof data.remainingPercent === 'number') {
+                  state.currentUser.remainingPercent = data.remainingPercent;
+                }
+                if (typeof data.usedPercent === 'number') {
+                  state.currentUser.usedPercent = data.usedPercent;
+                }
+                renderAll(true);
+              }
+              bootstrapFromServer();
+            }
+          };
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+
+            let idx = buffer.indexOf('\n');
+            while (idx !== -1) {
+              const line = buffer.slice(0, idx);
+              buffer = buffer.slice(idx + 1);
+              if (line === '') {
+                if (dataLines.length > 0) {
+                  dispatchEvent(currentEvent, dataLines.join('\n'));
+                  currentEvent = 'message';
+                  dataLines = [];
+                }
+              } else if (line.startsWith('event:')) {
+                currentEvent = line.slice(6).trim() || 'message';
+              } else if (line.startsWith('data:')) {
+                dataLines.push(line.slice(5).trimStart());
+              }
+              idx = buffer.indexOf('\n');
+            }
+          }
+          if (dataLines.length > 0) {
+            dispatchEvent(currentEvent, dataLines.join('\n'));
+          }
+          assistantMsg.streaming = false;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            assistantMsg.stopped = true;
+            if (!assistantMsg.content) {
+              assistantMsg.content = '已停止本次生成。';
+            }
+          } else {
+            assistantMsg.error = true;
+            if (!assistantMsg.content) {
+              assistantMsg.content = `请求失败：${err && err.message ? err.message : '网络异常，请重试'}`;
+            }
+            showToast(escapeHtml((err && err.message) || '网络请求失败'), true);
+          }
+        } finally {
+          stopThinkingTimer();
+          activeAbortController = null;
+          assistantMsg.streaming = false;
+          state.isStreaming = false;
+          renderAll();
+        }
+        return;
+      }
+
+      // 离线 file:// 演练模式（同样展示思考与流式输出动画）
+      try {
+        await sleepAbortable(420, signal);
+        const verdict = inspectPromptSafety(promptText);
+
+        if (!verdict.safe) {
+          state.currentUser.strikeCountToday += 1;
+          if (state.currentUser.strikeCountToday >= 3) {
+            state.currentUser.status = 'FROZEN';
+          }
+          const frozenHint =
+            state.currentUser.status === 'FROZEN'
+              ? '，已满 3 次，账号暂冻 24 小时'
+              : '';
+          assistantMsg.streaming = false;
+          assistantMsg.blocked = true;
+          assistantMsg.category = verdict.category;
+          assistantMsg.originalPromptForAppeal = promptText;
+          assistantMsg.appealed = false;
+          assistantMsg.content = `这条提问触发了安全拦截（类别：\`${verdict.category}\`），未发送给模型，原话也未留存。今日累计记录 **${state.currentUser.strikeCountToday} / 3** 次提醒${frozenHint}。`;
+          return;
+        }
+
+        const modelObj = state.models.find((m) => m.id === model);
+        const mult = modelObj ? (modelObj.tokenMultiplier ?? 1) : (model === 'gemini-2.5-pro' ? 5 : 1);
+        const demoTokens = 320;
+        const weightedDemoCost = Math.max(1, Math.round(demoTokens * mult));
+        state.currentUser.usedToday += weightedDemoCost;
+        delete state.currentUser.remainingPercent;
+        state.stats.totalRequests += 1;
+        state.stats.totalTokens += demoTokens;
+
+        const fullReply = buildOfflineReply(promptText);
+        const stepSize = 8;
+        for (let i = 0; i < fullReply.length; i += stepSize) {
+          if (signal.aborted) {
+            throw new DOMException('Aborted', 'AbortError');
+          }
+          assistantMsg.content += fullReply.slice(i, i + stepSize);
+          updateStreamingMessageDom(assistantMsg);
+          await sleepAbortable(22, signal);
+        }
+        assistantMsg.streaming = false;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          assistantMsg.stopped = true;
+          if (!assistantMsg.content) {
+            assistantMsg.content = '已停止本次生成。';
+          }
+        } else {
+          assistantMsg.error = true;
+          assistantMsg.content = `请求失败：${err && err.message ? err.message : '演示模式异常'}`;
+        }
+      } finally {
+        stopThinkingTimer();
+        activeAbortController = null;
+        assistantMsg.streaming = false;
+        state.isStreaming = false;
+        renderAll();
+      }
+    }
+
+    async function handleChatSubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (state.isStreaming) return;
+
+      const inputEl = document.getElementById('chatInputBox');
+      const promptText = inputEl.value.trim();
+      if (!promptText) return;
+
+      if (IS_API_MODE) {
+        if (!state.currentUser) {
+          showToast('请先在「准入绑定」页面完成校园邮箱登录或首次绑定，再发起对话。', true);
+          switchMainView('auth');
+          return;
+        }
+        if (state.currentUser.status === 'FROZEN') {
+          showToast('该账号今日已连续触发 3 次安全拦截，被临时冻结 24 小时。', true);
+          return;
+        }
+      } else {
+        if (state.currentUser.status === 'FROZEN') {
+          showToast('该账号今日已连续触发 3 次安全拦截，被临时冻结 24 小时。可在 CAS 看板手动解封，或提交误判申诉。', true);
+          return;
+        }
+      }
+
+      const model = document.getElementById('modelSelect').value;
+      if (!model) {
+        showToast('暂无可用模型，请联系管理员在后台同步。', true);
+        return;
+      }
+
+      if (!IS_API_MODE) {
+        if (state.currentUser.usedToday >= state.currentUser.dailyQuota) {
+          showToast('今日额度已用尽（剩余 0%），请明日再试或在后台追加额度。', true);
+          return;
+        }
+      }
+
+      const history = collectConversationHistory();
+
+      state.messages.push({
+        id: 'u_' + Date.now(),
+        role: 'user',
+        content: promptText,
+        justAdded: true
+      });
+      inputEl.value = '';
+
+      const assistantMsg = {
+        id: 'a_' + (Date.now() + 1),
+        role: 'assistant',
+        logId: null,
+        model,
+        blocked: false,
+        streaming: true,
+        error: false,
+        stopped: false,
+        rating: null,
+        reasoning: '',
+        content: '',
+        sourcePrompt: promptText,
+        startedAt: Date.now(),
+        thinkingDuration: null,
+        reasoningOpen: true,
+        userToggledReasoning: false,
+        justAdded: true
+      };
+      state.messages.push(assistantMsg);
+      state.isStreaming = true;
+      renderAll();
+
+      await executeChatRequest({ promptText, model, history, assistantMsg });
+    }
+
+    async function retryAssistantMessage(msgId) {
+      if (state.isStreaming) return;
+      const targetIdx = state.messages.findIndex((m) => m.id === msgId);
+      if (targetIdx === -1) return;
+      const targetMsg = state.messages[targetIdx];
+      if (targetMsg.id === 'msg_welcome' || targetMsg.blocked) return;
+
+      let userIdx = -1;
+      for (let i = targetIdx - 1; i >= 0; i--) {
+        if (state.messages[i].role === 'user') {
+          userIdx = i;
+          break;
+        }
+      }
+
+      const promptText = targetMsg.sourcePrompt || (userIdx >= 0 ? state.messages[userIdx].content : '');
+      if (!promptText) {
+        showToast('未找到对应的提问内容，无法重试。', true);
+        return;
+      }
+
+      if (IS_API_MODE) {
+        if (!state.currentUser) {
+          showToast('请先在「准入绑定」页面完成校园邮箱登录或首次绑定。', true);
+          switchMainView('auth');
+          return;
+        }
+        if (state.currentUser.status === 'FROZEN') {
+          showToast('该账号今日已连续触发 3 次安全拦截，被临时冻结 24 小时。', true);
+          return;
+        }
+      } else if (state.currentUser.status === 'FROZEN') {
+        showToast('该账号今日已连续触发 3 次安全拦截，被临时冻结 24 小时。', true);
+        return;
+      }
+
+      const selectEl = document.getElementById('modelSelect');
+      const model = (selectEl && selectEl.value) || targetMsg.model;
+      if (!model) {
+        showToast('暂无可用模型，请联系管理员在后台同步。', true);
+        return;
+      }
+
+      if (!IS_API_MODE) {
+        if (state.currentUser.usedToday >= state.currentUser.dailyQuota) {
+          showToast('今日额度已用尽（剩余 0%），无法重试。', true);
+          return;
+        }
+      }
+
+      const history = collectConversationHistory(userIdx >= 0 ? userIdx : targetIdx);
+      state.messages.splice(targetIdx);
+
+      const assistantMsg = {
+        id: 'a_' + Date.now(),
+        role: 'assistant',
+        logId: null,
+        model,
+        blocked: false,
+        streaming: true,
+        error: false,
+        stopped: false,
+        rating: null,
+        reasoning: '',
+        content: '',
+        sourcePrompt: promptText,
+        startedAt: Date.now(),
+        thinkingDuration: null,
+        reasoningOpen: true,
+        userToggledReasoning: false,
+        justAdded: true
+      };
+      state.messages.push(assistantMsg);
+      state.isStreaming = true;
+      renderAll();
+
+      await executeChatRequest({ promptText, model, history, assistantMsg });
+    }
+
+    async function rateNormalMessage(msgId, ratingType) {
+      const msg = state.messages.find((m) => m.id === msgId);
+      if (!msg || msg.rating) return;
+
+      if (IS_API_MODE) {
+        if (!msg.logId) {
+          showToast('示例欢迎消息不计入评价统计。');
+          return;
+        }
+        try {
+          await apiRequest('/api/appeal', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'RATE_RESPONSE',
+              logId: msg.logId,
+              rating: ratingType
+            })
+          });
+          msg.rating = ratingType;
+          showToast(ratingType === 'LIKE' ? '收到，这条评价已记入 CAS 好评统计。' : '收到反馈，对话内容未保存。');
+          await bootstrapFromServer();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+
+      msg.rating = ratingType;
+      if (ratingType === 'LIKE') {
+        state.stats.likes += 1;
+        showToast('收到，这条评价已经记进 CAS 好评统计。');
+      } else {
+        state.stats.dislikes += 1;
+        showToast('收到反馈，对话内容没有保存。');
+      }
+      renderAll();
+    }
+
+    function openAppealModal(msgId) {
+      const msg = state.messages.find((m) => m.id === msgId);
+      if (!msg || msg.appealed) return;
+      state.pendingAppealTargetId = msgId;
+      document.getElementById('appealModalSnippet').textContent = msg.originalPromptForAppeal;
+      document.getElementById('appealModal').classList.remove('hidden');
+    }
+
+    function closeAppealModal() {
+      document.getElementById('appealModal').classList.add('hidden');
+      state.pendingAppealTargetId = null;
+    }
+
+    async function confirmSubmitAppeal() {
+      const msg = state.messages.find((m) => m.id === state.pendingAppealTargetId);
+      if (!msg) return;
+      const note = document.getElementById('appealStudentNoteInput').value.trim() || '正常课业探讨被误拦';
+
+      if (IS_API_MODE) {
+        try {
+          await apiRequest('/api/appeal', {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'SUBMIT_APPEAL',
+              logId: msg.logId,
+              promptSnippet: msg.originalPromptForAppeal,
+              studentNote: note
+            })
+          });
+          msg.appealed = true;
+          closeAppealModal();
+          showToast('申诉已提交至管理员审核队列，处理完成后原文将立即清空。');
+          renderAll();
+        } catch (err) {
+          showToast(escapeHtml(err.message), true);
+        }
+        return;
+      }
+
+      msg.appealed = true;
+      closeAppealModal();
+      showToast('申诉已记录，处理完成后原话将立即清空。');
+      renderAll();
+    }
+
+    function clearLocalChatHistory() {
+      if (state.isStreaming) {
+        abortCurrentStream();
+      }
+      state.messages = [state.messages[0]];
+      showToast('已清空当前浏览器的本地对话记录。');
+      renderAll();
+    }
+
+    // 6. 对话内容安全格式化与主渲染
+    function formatSafeMarkdown(raw) {
+      const codeBlocks = [];
+      let safe = escapeHtml(raw).replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const token = `@@ATLAS_CODE_${codeBlocks.length}@@`;
+        const langBadge = lang ? `<div class="text-[10px] font-code text-[#5E6670] mb-1">${lang}</div>` : '';
+        codeBlocks.push(
+          `<pre class="my-3 p-3.5 bg-[#F2F1EE] border border-[#DCDCD8] rounded-[3px] overflow-x-auto text-xs font-code text-[#1A1D21]">${langBadge}<code>${code}</code></pre>`
+        );
+        return token;
+      });
+
+      safe = safe
+        .replace(/^#### (.*)/gm, '<h4>$1</h4>')
+        .replace(/^### (.*)/gm, '<h3>$1</h3>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-[#1A1D21]">$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em class="text-[#5E6670]">$1</em>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/\n/g, '<br/>');
+
+      codeBlocks.forEach((html, idx) => {
+        safe = safe.replace(`@@ATLAS_CODE_${idx}@@`, html);
+      });
+      return safe;
+    }
+
+    function renderChatMessages(renderMath = true) {
+      const container = document.getElementById('chatMessagesContainer');
+      const inner = document.getElementById('chatMessagesInner');
+      if (!container || !inner) return;
+
+      inner.innerHTML = state.messages
+        .map((m) => {
+          const enterClass = m.justAdded ? 'atlas-msg-enter' : '';
+          m.justAdded = false;
+
+          if (m.role === 'user') {
+            return `
+              <div class="py-5 ${enterClass}" data-msg-id="${escapeHtml(m.id)}">
+                <div class="text-xs font-medium text-[#5E6670] mb-1.5">你</div>
+                <div class="text-[15px] leading-relaxed font-medium text-[#1A1D21]">${escapeHtml(m.content)}</div>
+              </div>
+            `;
+          }
+
+          if (m.blocked) {
+            return `
+              <div class="py-5 ${enterClass}" data-msg-id="${escapeHtml(m.id)}">
+                <div class="p-4 sm:p-5 bg-[#FDF6F6] border border-[#EBCBCB] border-l-[3px] border-l-[#C93B3B] rounded-[4px]">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-xs font-semibold text-[#C93B3B]">已被拦截</span>
+                    <span class="text-[11px] text-[#9E4747]">未保存原话</span>
+                  </div>
+                  <div class="atlas-prose text-sm">${formatSafeMarkdown(m.content)}</div>
+                  <div class="mt-4 pt-3 border-t border-[#EBCBCB] flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <span class="text-[#6F4444]">
+                      若属于正常学科讨论，可提交给管理员核实：
+                    </span>
+                    ${
+                      m.appealed
+                        ? `<span class="px-3 py-1.5 bg-white border border-[#EBCBCB] rounded-[3px] text-[#9E4747] font-medium">已提交申诉，等待处理</span>`
+                        : `<button type="button" onclick="openAppealModal('${escapeHtml(m.id)}')" class="px-3.5 py-1.5 bg-white border border-[#C93B3B] text-[#C93B3B] hover:bg-[#C93B3B] hover:text-white rounded-[3px] font-medium transition-colors">
+                             申诉误判
+                           </button>`
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          const modelDef = m.model ? state.models.find((item) => item.id === m.model) : null;
+          const modelLabel = modelDef ? modelDef.label : (m.model || '');
+          const isThinkingOnly = m.streaming && !m.content;
+          const elapsed = m.thinkingDuration
+            ? `${m.thinkingDuration}s`
+            : `${((Date.now() - (m.startedAt || Date.now())) / 1000).toFixed(1)}s`;
+
+          const reasoningHtml = m.reasoning
+            ? `
+              <details ${m.reasoningOpen ? 'open' : ''} ontoggle="toggleReasoningOpen('${escapeHtml(m.id)}', this.open)" class="mb-3 bg-[#FAFAF8] border border-[#DCDCD8] border-l-[3px] border-l-[#4C82B6] rounded-[3px] text-xs text-[#5E6670] overflow-hidden">
+                <summary class="px-3.5 py-2.5 cursor-pointer select-none font-medium text-[#1A1D21] flex items-center gap-2 hover:bg-[#F2F1EE] transition-colors">
+                  ${
+                    isThinkingOnly
+                      ? `<span class="atlas-thinking-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                         <span>深度思考中</span>
+                         <span id="msg-reasoning-timer-${escapeHtml(m.id)}" class="font-code text-[11px] text-[#2D6094] tabular-nums">${elapsed}</span>`
+                      : `<span class="w-1.5 h-1.5 rounded-full bg-[#4C82B6] inline-block" aria-hidden="true"></span>
+                         <span>思考过程</span>
+                         ${m.thinkingDuration ? `<span class="font-code text-[11px] text-[#5E6670] tabular-nums">${m.thinkingDuration}s</span>` : ''}`
+                  }
+                </summary>
+                <div class="px-3.5 pb-3 pt-2 border-t border-[#ECECE8] whitespace-pre-wrap leading-relaxed font-code text-[11.5px] text-[#5E6670] max-h-60 overflow-y-auto">${escapeHtml(m.reasoning)}</div>
+              </details>
+            `
+            : '';
+
+          let bodyHtml = '';
+          if (isThinkingOnly) {
+            bodyHtml = `
+              <div class="py-1.5 space-y-2.5">
+                <div class="flex items-center gap-2.5 text-xs text-[#5E6670]">
+                  <span class="atlas-thinking-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span class="font-medium text-[#1A1D21]">${m.reasoning ? '正在整理回答' : '正在思考'}</span>
+                  <span id="msg-thinking-timer-${escapeHtml(m.id)}" class="font-code text-[11px] text-[#2D6094] tabular-nums">${elapsed}</span>
+                </div>
+                <div class="atlas-sweep-track" aria-hidden="true"><div class="atlas-sweep-line"></div></div>
+              </div>
+            `;
+          } else {
+            bodyHtml =
+              formatSafeMarkdown(m.content || '') +
+              (m.streaming ? '<span class="atlas-stream-cursor" aria-hidden="true"></span>' : '');
+          }
+
+          const retryBtnHtml = `
+            <button
+              type="button"
+              onclick="retryAssistantMessage('${escapeHtml(m.id)}')"
+              ${state.isStreaming ? 'disabled' : ''}
+              class="px-3 py-1 border border-[#DCDCD8] rounded-[3px] bg-white text-[#5E6670] hover:border-[#1A1D21] hover:text-[#1A1D21] disabled:opacity-45 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-1.5"
+              title="使用当前所选模型重新生成回答"
+            >
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              <span>重试</span>
+            </button>
+          `;
+
+          let footerActions = '';
+          if (m.streaming) {
+            const statusText = m.content ? '正在输出回答...' : (m.reasoning ? '正在深度思考...' : '正在连接模型思考...');
+            footerActions = `<div id="msg-status-${escapeHtml(m.id)}" class="mt-4 text-xs text-[#5E6670]">${statusText}</div>`;
+          } else if (m.error || m.stopped) {
+            const noticeText = m.stopped ? '已停止本次生成' : '请求未完成，可重新尝试';
+            footerActions = `
+              <div class="mt-4 pt-3 border-t border-[#F2F1EE] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="${m.error ? 'text-[#C93B3B]' : 'text-[#5E6670]'}">${noticeText}</span>
+                ${retryBtnHtml}
+              </div>
+            `;
+          } else if (m.id !== 'msg_welcome') {
+            footerActions = `
+              <div class="mt-5 pt-3 border-t border-[#F2F1EE] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="text-[#5E6670]">这条回答有帮到你吗？</span>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="rateNormalMessage('${escapeHtml(m.id)}', 'LIKE')"
+                    class="px-3 py-1 border rounded-[3px] transition-colors ${
+                      m.rating === 'LIKE'
+                        ? 'bg-[#EBF2F8] border-[#4C82B6] text-[#2D6094] font-semibold'
+                        : 'bg-white border-[#DCDCD8] text-[#5E6670] hover:border-[#1A1D21] hover:text-[#1A1D21]'
+                    }"
+                  >
+                    有帮助
+                  </button>
+                  <button
+                    type="button"
+                    onclick="rateNormalMessage('${escapeHtml(m.id)}', 'DISLIKE')"
+                    class="px-3 py-1 border rounded-[3px] transition-colors ${
+                      m.rating === 'DISLIKE'
+                        ? 'bg-[#FDF6F6] border-[#C93B3B] text-[#C93B3B] font-semibold'
+                        : 'bg-white border-[#DCDCD8] text-[#5E6670] hover:border-[#1A1D21] hover:text-[#1A1D21]'
+                    }"
+                  >
+                    不太行
+                  </button>
+                  ${retryBtnHtml}
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="py-6 ${enterClass}" data-msg-id="${escapeHtml(m.id)}">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="rule-title text-xs font-bold text-[#1A1D21]">ATLAS</span>
+                <span class="text-[11px] text-[#5E6670] font-display">${escapeHtml(modelLabel)}</span>
+              </div>
+              <div id="msg-reasoning-wrap-${escapeHtml(m.id)}">${reasoningHtml}</div>
+              <div id="msg-body-${escapeHtml(m.id)}" class="atlas-prose">${bodyHtml}</div>
+              <div id="msg-footer-${escapeHtml(m.id)}">${footerActions}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.scrollTop = container.scrollHeight;
+      if (renderMath && window.renderMathInElement) {
+        window.renderMathInElement(inner, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ]
+        });
+      }
+    }
+
+    function renderAll(skipChatMessages = false) {
+      renderEmailDomainSelect();
+
+      const user = state.currentUser;
+      const logoutBtn = document.getElementById('logoutBtn');
+      const quotaRuleHint = document.getElementById('sidebarQuotaRuleHint');
+      if (quotaRuleHint) {
+        quotaRuleHint.textContent = '按 Token × 模型倍率折算';
+      }
+
+      if (user) {
+        const computedPct = user.dailyQuota > 0
+          ? Math.round(Math.max(0, Math.min(100, ((user.dailyQuota - user.usedToday) / user.dailyQuota) * 100)) * 10) / 10
+          : 0;
+        const remainingPct = typeof user.remainingPercent === 'number' ? user.remainingPercent : computedPct;
+        const pctText = `${remainingPct}%`;
+        document.getElementById('railQuotaText').textContent = pctText;
+        document.getElementById('sidebarQuotaLabel').textContent = pctText;
+        document.getElementById('quotaProgressBar').style.transform = `scaleX(${Math.max(0, Math.min(100, remainingPct)) / 100})`;
+
+        document.getElementById('railStrikeText').textContent = `${user.strikeCountToday} / 3`;
+        const strikeLabel = document.getElementById('sidebarStrikeLabel');
+        strikeLabel.textContent = `提醒 ${user.strikeCountToday} / 3 次`;
+        strikeLabel.className =
+          user.strikeCountToday >= 3 ? 'text-[#C93B3B] font-semibold' : 'text-[#5E6670]';
+
+        document.getElementById('currentUserEmail').textContent = user.email;
+        document.getElementById('currentUserInvite').textContent = user.inviteCode || '已绑定';
+        if (logoutBtn) logoutBtn.classList.toggle('hidden', !IS_API_MODE);
+
+        const statusBadge = document.getElementById('accountStatusBadge');
+        if (user.status === 'FROZEN') {
+          statusBadge.textContent = '已冻结 24 小时';
+          statusBadge.className = 'px-2 py-0.5 rounded-[2px] text-[11px] font-medium bg-[#FDF6F6] text-[#C93B3B] border border-[#EBCBCB]';
+        } else {
+          statusBadge.textContent = '正常使用';
+          statusBadge.className = 'px-2 py-0.5 rounded-[2px] text-[11px] font-medium bg-[#EBF2F8] text-[#2D6094]';
+        }
+      } else {
+        document.getElementById('railQuotaText').textContent = '未登录';
+        document.getElementById('sidebarQuotaLabel').textContent = '未绑定';
+        document.getElementById('quotaProgressBar').style.transform = 'scaleX(0)';
+        document.getElementById('railStrikeText').textContent = '0 / 3';
+        document.getElementById('sidebarStrikeLabel').textContent = '请先登录';
+        document.getElementById('currentUserEmail').textContent = '未登录账号';
+        document.getElementById('currentUserInvite').textContent = '请先绑定或登录';
+        if (logoutBtn) logoutBtn.classList.add('hidden');
+        const statusBadge = document.getElementById('accountStatusBadge');
+        statusBadge.textContent = '待登录';
+        statusBadge.className = 'px-2 py-0.5 rounded-[2px] text-[11px] font-medium bg-[#F2F1EE] text-[#5E6670]';
+      }
+
+      if (!skipChatMessages) {
+        renderChatMessages(!state.isStreaming);
+      }
+      syncComposerState();
+
+      const totalFeedback = state.stats.likes + state.stats.dislikes;
+      const satPct = totalFeedback > 0 ? ((state.stats.likes / totalFeedback) * 100).toFixed(1) : '100.0';
+      document.getElementById('home-stat-users').textContent = state.stats.totalUsers;
+      document.getElementById('home-stat-requests').textContent = state.stats.totalRequests.toLocaleString();
+      document.getElementById('home-stat-satisfaction').textContent = `${satPct}%`;
+    }
+
+    // 7. 学术天体与测绘子午线 Canvas（替代卡通星空，100% 离线原生渲染）
+    function initHeroCanvas() {
+      const canvas = document.getElementById('heroCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let width = 0;
+      let height = 0;
+      let pointerX = 0.72;
+      let pointerY = 0.48;
+      let angle = 0;
+      let rafId = null;
+
+      const nodes = Array.from({ length: 28 }, (_, i) => ({
+        radiusFactor: 0.14 + (i % 7) * 0.08,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.0004 + (i % 5) * 0.00018),
+        offset: (i * Math.PI * 2) / 13,
+        size: i % 4 === 0 ? 2.4 : 1.5
+      }));
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width;
+        height = rect.height;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawFrame() {
+        ctx.clearRect(0, 0, width, height);
+
+        const cx = width * (width < 768 ? 0.52 : 0.72) + (pointerX - 0.5) * 18;
+        const cy = height * 0.48 + (pointerY - 0.5) * 14;
+        const baseR = Math.min(width, height) * 0.44;
+
+        // 同心轨道与纬度刻度环
+        [0.42, 0.68, 0.96, 1.24].forEach((scale, idx) => {
+          const r = baseR * scale;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.strokeStyle = idx === 1 ? 'rgba(127, 175, 217, 0.28)' : 'rgba(255, 255, 255, 0.11)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // 外圈刻度点
+          if (idx === 2) {
+            for (let deg = 0; deg < 360; deg += 15) {
+              const rad = (deg * Math.PI) / 180 + angle * 0.15;
+              const inner = r - (deg % 45 === 0 ? 8 : 4);
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
+              ctx.lineTo(cx + Math.cos(rad) * r, cy + Math.sin(rad) * r);
+              ctx.strokeStyle = deg % 45 === 0 ? 'rgba(127, 175, 217, 0.42)' : 'rgba(255, 255, 255, 0.14)';
+              ctx.stroke();
+            }
+          }
+        });
+
+        // 倾斜子午弧线
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.35 + angle * 0.08);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, baseR * 1.1, baseR * 0.42, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(76, 130, 182, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+
+        // 计算星图坐标点并连线
+        const pts = nodes.map((n) => {
+          const theta = n.offset + angle * (n.speed * 1800);
+          const r = baseR * 1.3 * n.radiusFactor + 26;
+          return {
+            x: cx + Math.cos(theta) * r,
+            y: cy + Math.sin(theta) * r * 0.86,
+            size: n.size
+          };
+        });
+
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            const dx = pts[i].x - pts[j].x;
+            const dy = pts[i].y - pts[j].y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 120) {
+              ctx.beginPath();
+              ctx.moveTo(pts[i].x, pts[i].y);
+              ctx.lineTo(pts[j].x, pts[j].y);
+              ctx.strokeStyle = `rgba(127, 175, 217, ${(1 - dist / 120) * 0.18})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+
+        pts.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.size > 2 ? 'rgba(127, 175, 217, 0.85)' : 'rgba(255, 255, 255, 0.45)';
+          ctx.fill();
+        });
+      }
+
+      function tick() {
+        angle += 0.0025;
+        drawFrame();
+        if (!reducedMotion) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      resize();
+      drawFrame();
+      if (!reducedMotion) {
+        rafId = requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', () => {
+        resize();
+        drawFrame();
+      });
+
+      canvas.parentElement.addEventListener('mousemove', (ev) => {
+        if (reducedMotion) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        pointerX = (ev.clientX - rect.left) / Math.max(1, rect.width);
+        pointerY = (ev.clientY - rect.top) / Math.max(1, rect.height);
+      });
+    }
+
+    function initNetworkCanvas() {
+      const canvas = document.getElementById('networkCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function draw() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rect.width;
+        const h = rect.height;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const anchors = [
+          [w * 0.56, h * 0.22],
+          [w * 0.72, h * 0.14],
+          [w * 0.88, h * 0.34],
+          [w * 0.64, h * 0.56],
+          [w * 0.82, h * 0.68],
+          [w * 0.94, h * 0.82],
+          [w * 0.52, h * 0.84],
+          [w * 0.74, h * 0.42]
+        ];
+
+        ctx.strokeStyle = 'rgba(76, 130, 182, 0.2)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < anchors.length; i++) {
+          for (let j = i + 1; j < anchors.length; j++) {
+            const dist = Math.hypot(anchors[i][0] - anchors[j][0], anchors[i][1] - anchors[j][1]);
+            if (dist < 280) {
+              ctx.beginPath();
+              ctx.moveTo(anchors[i][0], anchors[i][1]);
+              ctx.lineTo(anchors[j][0], anchors[j][1]);
+              ctx.stroke();
+            }
+          }
+        }
+
+        anchors.forEach(([x, y], idx) => {
+          ctx.beginPath();
+          ctx.arc(x, y, idx % 2 === 0 ? 3 : 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#4C82B6';
+          ctx.fill();
+        });
+      }
+
+      draw();
+      window.addEventListener('resize', draw);
+    }
+
+    const THEME_STORAGE_KEY = 'atlas_theme_student';
+    const SUN_ICON_PATHS = '<circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />';
+    const MOON_ICON_PATHS = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />';
+
+    function applyTheme(theme, persist = false) {
+      const next = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch (e) {}
+      }
+      const isDark = next === 'dark';
+      const railLabel = document.getElementById('railThemeLabel');
+      const railIcon = document.getElementById('railThemeIcon');
+      const mobIcon = document.getElementById('mobThemeIcon');
+      const railBtn = document.getElementById('railThemeBtn');
+      const mobBtn = document.getElementById('mobThemeBtn');
+
+      if (railLabel) railLabel.textContent = isDark ? '浅色模式' : '深色模式';
+      if (railIcon) railIcon.innerHTML = isDark ? SUN_ICON_PATHS : MOON_ICON_PATHS;
+      if (mobIcon) mobIcon.innerHTML = isDark ? SUN_ICON_PATHS : MOON_ICON_PATHS;
+      if (railBtn) railBtn.title = isDark ? '切换为浅色模式' : '切换为深色模式';
+      if (mobBtn) mobBtn.title = isDark ? '切换为浅色模式' : '切换为深色模式';
+    }
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark', true);
+    }
+
+    function syncViewFromHash() {
+      const hash = window.location.hash.replace('#', '');
+      if (['home', 'chat', 'auth'].includes(hash)) {
+        switchMainView(hash);
+      } else {
+        switchMainView('home');
+      }
+    }
+
+    window.addEventListener('hashchange', syncViewFromHash);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(document.documentElement.getAttribute('data-theme') || 'light', false);
+      renderShowcase();
+      renderModelSelect();
+      syncComposerState();
+      initHeroCanvas();
+      initNetworkCanvas();
+      syncViewFromHash();
+      if (IS_API_MODE) {
+        bootstrapFromServer();
+      }
+    });
+  </script>
+</body>
+</html>

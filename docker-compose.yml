@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  atlas-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: atlas-academic-ai
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - ./prisma:/app/prisma
+    environment:
+      - NODE_ENV=production
+      - TZ=Asia/Shanghai
