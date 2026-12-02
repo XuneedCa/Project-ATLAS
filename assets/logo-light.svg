@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <!-- Background: Pure White -->
+  <rect width="512" height="512" fill="#FFFFFF"/>
+
+  <!-- Subtle Neo-Swiss Architectural Grid -->
+  <g stroke="#E5E5E2" stroke-width="1" opacity="0.8">
+    <line x1="128" y1="0" x2="128" y2="512"/>
+    <line x1="256" y1="0" x2="256" y2="512"/>
+    <line x1="384" y1="0" x2="384" y2="512"/>
+    <line x1="0" y1="128" x2="512" y2="128"/>
+    <line x1="0" y1="256" x2="512" y2="256"/>
+    <line x1="0" y1="384" x2="512" y2="384"/>
+  </g>
+
+  <!-- Back half of tilted celestial meridian ellipse (behind the A) -->
+  <g transform="translate(256 268) rotate(-23)">
+    <path d="M -164 0 A 164 48 0 0 1 164 0" stroke="#4C82B6" stroke-width="10" stroke-linecap="round" opacity="0.35"/>
+  </g>
+
+  <!-- Geometric Crossbar-less 'A' in Obsidian Black -->
+  <path d="M 256 106 L 138 394 L 182 394 L 256 206 L 330 394 L 374 394 Z" fill="#13161B"/>
+
+  <!-- Front half of tilted celestial meridian ellipse (in front of the A) -->
+  <g transform="translate(256 268) rotate(-23)">
+    <path d="M -164 0 A 164 48 0 0 0 164 0" stroke="#4C82B6" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- Crisp Diamond Star Node at intersection -->
+  <polygon points="354,232 366,244 354,256 342,244" fill="#7FAFD9" stroke="#FFFFFF" stroke-width="3"/>
+</svg>
