@@ -15,9 +15,7 @@ export async function GET() {
       providers: await getProviderStatusesAsync(),
     });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, db: "error", detail: String(err) },
-      { status: 500 }
-    );
+    console.error("[ATLAS Health Error]", err);
+    return NextResponse.json({ ok: false, db: "error" }, { status: 500 });
   }
 }

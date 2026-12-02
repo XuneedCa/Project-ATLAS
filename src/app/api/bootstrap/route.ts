@@ -58,9 +58,7 @@ export async function GET(request: Request) {
       academicWhitelistCount: academicWhitelist.length,
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: "初始化数据加载失败", detail: String(err) },
-      { status: 500 }
-    );
+    console.error("[ATLAS Bootstrap Error]", err);
+    return NextResponse.json({ error: "初始化数据加载失败" }, { status: 500 });
   }
 }

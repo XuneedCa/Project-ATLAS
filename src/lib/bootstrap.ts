@@ -109,7 +109,7 @@ async function runInitialSeed(): Promise<void> {
   const domainCount = await prisma.allowedDomain.count();
   if (domainCount === 0) {
     const rawDomains =
-      process.env.INITIAL_ALLOWED_DOMAINS || "school.edu.cn,student.ib.org,qq.com";
+      process.env.INITIAL_ALLOWED_DOMAINS || "school.edu.cn,student.ib.org";
     const domains = rawDomains
       .split(",")
       .map((d) => d.replace(/^@/, "").trim().toLowerCase())
@@ -128,8 +128,10 @@ async function runInitialSeed(): Promise<void> {
     }
   }
 
+  const shouldSeedStarterInvites =
+    process.env.NODE_ENV !== "production" || process.env.SEED_STARTER_INVITES === "true";
   const inviteCount = await prisma.inviteCode.count();
-  if (inviteCount === 0) {
+  if (inviteCount === 0 && shouldSeedStarterInvites) {
     for (const item of STARTER_INVITE_CODES) {
       await prisma.inviteCode.upsert({
         where: { code: item.code },

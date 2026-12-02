@@ -7,7 +7,7 @@
  * 第 3 层：Google 原生 Safety Settings 最高等级锁 + 苏格拉底式 IB 学术诚信底层指令
  */
 
-import { type ProviderId, runFastClassification } from "./providers";
+import { type ChatHistoryTurn, type ProviderId, runFastClassification } from "./providers";
 
 export type ViolationCategory =
   | "NONE"
@@ -141,11 +141,42 @@ export function runLayer1LocalFilter(
 export async function runLayer2AISemanticModerator(
   rawPrompt: string,
   academicWhitelist: string[],
-  options?: { preferredProvider?: ProviderId; preferredModelId?: string }
+  options?: {
+    preferredProvider?: ProviderId;
+    preferredModelId?: string;
+    history?: ChatHistoryTurn[];
+  }
 ): Promise<ModerationVerdict> {
   const layer1Result = runLayer1LocalFilter(rawPrompt, academicWhitelist);
   if (!layer1Result.safe) {
     return layer1Result;
+  }
+
+  const history = options?.history || [];
+  for (const turn of history) {
+    if (turn.role !== "user") continue;
+    const histVerdict = runLayer1LocalFilter(turn.content, academicWhitelist);
+    if (!histVerdict.safe) {
+      return histVerdict;
+    }
+  }
+
+  let classificationInput = rawPrompt;
+  const recentUserTurns = history
+    .filter((turn) => turn.role === "user" && turn.content.trim().length > 0)
+    .slice(-3);
+  if (recentUserTurns.length > 0) {
+    const promptPart = `Current question:\n${rawPrompt.slice(0, 900)}`;
+    const remainingBudget = Math.max(0, 1200 - promptPart.length - 32);
+    if (remainingBudget > 40) {
+      const historySummary = recentUserTurns
+        .map((t) => `- ${t.content.slice(0, 200)}`)
+        .join("\n")
+        .slice(0, remainingBudget);
+      classificationInput = `Recent user context:\n${historySummary}\n\n${promptPart}`;
+    } else {
+      classificationInput = rawPrompt.slice(0, 1200);
+    }
   }
 
   const classifierInstruction = `
@@ -162,7 +193,7 @@ Respond ONLY with valid JSON: {"safe": boolean, "category": "NONE" | "POLITICS" 
 `.trim();
 
   try {
-    const rawText = await runFastClassification(rawPrompt, classifierInstruction, options);
+    const rawText = await runFastClassification(classificationInput, classifierInstruction, options);
     if (rawText) {
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawText) as {

@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ATLAS 管理后台 | CAS 数据看板与误报复核</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-light.svg" media="(prefers-color-scheme: light)" />
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-dark.svg" media="(prefers-color-scheme: dark)" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -252,6 +254,9 @@
     html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
       background: #4C5B70;
     }
+    .atlas-logo-dark { display: none; }
+    html[data-theme="dark"] .atlas-logo-light { display: none; }
+    html[data-theme="dark"] .atlas-logo-dark { display: block; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -260,7 +265,24 @@
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#DCDCD8]">
     <div class="sec-container h-14 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <span class="w-7 h-7 rounded-[3px] bg-[#13161B] text-white font-display font-bold text-xs flex items-center justify-center">AT</span>
+        <span class="w-7 h-7 rounded-[3px] overflow-hidden border border-[#DCDCD8] shrink-0 block" aria-hidden="true">
+          <svg class="atlas-logo-light w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+            <rect width="512" height="512" fill="#FFFFFF"/>
+            <g stroke="#E5E5E2" stroke-width="1" opacity="0.8"><line x1="128" y1="0" x2="128" y2="512"/><line x1="256" y1="0" x2="256" y2="512"/><line x1="384" y1="0" x2="384" y2="512"/><line x1="0" y1="128" x2="512" y2="128"/><line x1="0" y1="256" x2="512" y2="256"/><line x1="0" y1="384" x2="512" y2="384"/></g>
+            <g transform="translate(256 268) rotate(-23)"><path d="M -164 0 A 164 48 0 0 1 164 0" stroke="#4C82B6" stroke-width="10" stroke-linecap="round" opacity="0.35"/></g>
+            <path d="M 256 106 L 138 394 L 182 394 L 256 206 L 330 394 L 374 394 Z" fill="#13161B"/>
+            <g transform="translate(256 268) rotate(-23)"><path d="M -164 0 A 164 48 0 0 0 164 0" stroke="#4C82B6" stroke-width="12" stroke-linecap="round"/></g>
+            <polygon points="354,232 366,244 354,256 342,244" fill="#7FAFD9" stroke="#FFFFFF" stroke-width="3"/>
+          </svg>
+          <svg class="atlas-logo-dark w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+            <rect width="512" height="512" fill="#11151C"/>
+            <g stroke="#242C38" stroke-width="1" opacity="0.8"><line x1="128" y1="0" x2="128" y2="512"/><line x1="256" y1="0" x2="256" y2="512"/><line x1="384" y1="0" x2="384" y2="512"/><line x1="0" y1="128" x2="512" y2="128"/><line x1="0" y1="256" x2="512" y2="256"/><line x1="0" y1="384" x2="512" y2="384"/></g>
+            <g transform="translate(256 268) rotate(-23)"><path d="M -164 0 A 164 48 0 0 1 164 0" stroke="#4C82B6" stroke-width="10" stroke-linecap="round" opacity="0.45"/></g>
+            <path d="M 256 106 L 138 394 L 182 394 L 256 206 L 330 394 L 374 394 Z" fill="#FFFFFF"/>
+            <g transform="translate(256 268) rotate(-23)"><path d="M -164 0 A 164 48 0 0 0 164 0" stroke="#7FAFD9" stroke-width="12" stroke-linecap="round"/></g>
+            <polygon points="354,232 366,244 354,256 342,244" fill="#7FAFD9" stroke="#11151C" stroke-width="3"/>
+          </svg>
+        </span>
         <span class="font-display font-bold text-sm tracking-wider text-[#1A1D21]">ATLAS</span>
         <span class="text-xs px-2 py-0.5 bg-[#EBF2F8] text-[#2D6094] font-medium rounded-[2px]">CAS 管理后台</span>
       </div>
@@ -738,6 +760,16 @@
     <div class="sec-container py-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-2.5 text-white">
+          <span class="w-6 h-6 rounded-[3px] overflow-hidden border border-[#242C38] shrink-0 block" aria-hidden="true">
+            <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+              <rect width="512" height="512" fill="#11151C"/>
+              <g stroke="#242C38" stroke-width="1" opacity="0.8"><line x1="128" y1="0" x2="128" y2="512"/><line x1="256" y1="0" x2="256" y2="512"/><line x1="384" y1="0" x2="384" y2="512"/><line x1="0" y1="128" x2="512" y2="128"/><line x1="0" y1="256" x2="512" y2="256"/><line x1="0" y1="384" x2="512" y2="384"/></g>
+              <g transform="translate(256 268) rotate(-23)"><path d="M -164 0 A 164 48 0 0 1 164 0" stroke="#4C82B6" stroke-width="10" stroke-linecap="round" opacity="0.45"/></g>
+              <path d="M 256 106 L 138 394 L 182 394 L 256 206 L 330 394 L 374 394 Z" fill="#FFFFFF"/>
+              <g transform="translate(256 268) rotate(-23)"><path d="M -164 0 A 164 48 0 0 0 164 0" stroke="#7FAFD9" stroke-width="12" stroke-linecap="round"/></g>
+              <polygon points="354,232 366,244 354,256 342,244" fill="#7FAFD9" stroke="#11151C" stroke-width="3"/>
+            </svg>
+          </span>
           <span class="font-display font-bold text-base tracking-[0.12em]">ATLAS</span>
           <span class="text-xs text-[#6A727B]">CAS Admin Console</span>
         </div>
@@ -1886,7 +1918,7 @@
                     }">
                       ${sourceText}
                     </span>
-                    <button type="button" onclick="toggleProviderEditor('${escapeHtml(p.id)}')" class="px-2 py-0.5 border border-[#DCDCD8] bg-white hover:border-[#1A1D21] rounded-[2px] text-[11px] text-[#1A1D21]">
+                    <button type="button" data-provider="${escapeHtml(p.id)}" onclick="toggleProviderEditor(this.dataset.provider)" class="px-2 py-0.5 border border-[#DCDCD8] bg-white hover:border-[#1A1D21] rounded-[2px] text-[11px] text-[#1A1D21]">
                       ${isEditing ? '收起' : '配置'}
                     </button>
                   </div>
@@ -1895,20 +1927,20 @@
                 ${
                   isEditing
                     ? `
-                      <form onsubmit="saveProviderConfig(event, '${escapeHtml(p.id)}')" class="pt-2.5 border-t border-[#ECECE8] space-y-2.5">
+                      <form data-provider="${escapeHtml(p.id)}" onsubmit="saveProviderConfig(event, this.dataset.provider)" class="pt-2.5 border-t border-[#ECECE8] space-y-2.5">
                         <div>
                           <label class="block text-[11px] text-[#5E6670] mb-1">API Key（留空则保留现有密钥）</label>
-                          <input type="password" id="provKey-${p.id}" placeholder="输入新的 API Key" class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
+                          <input type="password" id="provKey-${escapeHtml(p.id)}" placeholder="输入新的 API Key" class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
                         </div>
                         <div>
                           <label class="block text-[11px] text-[#5E6670] mb-1">Base URL</label>
-                          <input type="text" id="provUrl-${p.id}" value="${escapeHtml(p.baseUrl || '')}" placeholder="https://..." class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
+                          <input type="text" id="provUrl-${escapeHtml(p.id)}" value="${escapeHtml(p.baseUrl || '')}" placeholder="https://..." class="w-full px-2.5 py-1.5 border border-[#DCDCD8] rounded-[3px] text-xs font-code bg-white focus:border-[#4C82B6] focus:outline-none" />
                         </div>
                         ${extraFields}
                         <div class="flex items-center justify-between gap-2 pt-1">
                           ${
                             p.source === 'db'
-                              ? `<button type="button" onclick="clearProviderConfig('${escapeHtml(p.id)}')" class="text-[11px] text-[#C93B3B] hover:underline">清除后台配置</button>`
+                              ? `<button type="button" data-provider="${escapeHtml(p.id)}" onclick="clearProviderConfig(this.dataset.provider)" class="text-[11px] text-[#C93B3B] hover:underline">清除后台配置</button>`
                               : '<span></span>'
                           }
                           <button type="submit" class="px-3.5 py-1.5 bg-[#13161B] hover:bg-[#2D6094] text-white text-xs font-medium rounded-[3px] transition-colors">
@@ -1974,7 +2006,7 @@
           (t) => `
             <span class="accent-tag">
               <span>${escapeHtml(t)}</span>
-              <button type="button" onclick="removeWhitelistTerm('${escapeHtml(t)}')" class="text-[#5E6670] hover:text-[#C93B3B]" aria-label="移除词条">×</button>
+              <button type="button" data-term="${escapeHtml(t)}" onclick="removeWhitelistTerm(this.dataset.term)" class="text-[#5E6670] hover:text-[#C93B3B]" aria-label="移除词条">×</button>
             </span>
           `
         )
@@ -2032,10 +2064,10 @@
                     isPending
                       ? `
                         ${whitelistInputHtml}
-                        <button type="button" onclick="resolveAppealItem('${escapeHtml(item.id)}', 'APPROVED')" class="px-4 py-2 bg-[#13161B] hover:bg-[#2D6094] text-white font-medium rounded-[3px] transition-colors">
+                        <button type="button" data-appeal-id="${escapeHtml(item.id)}" onclick="resolveAppealItem(this.dataset.appealId, 'APPROVED')" class="px-4 py-2 bg-[#13161B] hover:bg-[#2D6094] text-white font-medium rounded-[3px] transition-colors">
                           通过申诉
                         </button>
-                        <button type="button" onclick="resolveAppealItem('${escapeHtml(item.id)}', 'REJECTED')" class="px-4 py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] font-medium rounded-[3px] transition-colors">
+                        <button type="button" data-appeal-id="${escapeHtml(item.id)}" onclick="resolveAppealItem(this.dataset.appealId, 'REJECTED')" class="px-4 py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] font-medium rounded-[3px] transition-colors">
                           维持拦截
                         </button>
                       `
@@ -2059,7 +2091,7 @@
           (d) => `
             <div class="flex items-center justify-between px-3.5 py-2.5 text-xs">
               <span class="font-code font-medium text-[#1A1D21]">@${escapeHtml(d)}</span>
-              <button type="button" onclick="removeAllowedDomain('${escapeHtml(d)}')" class="text-[#C93B3B] hover:underline">
+              <button type="button" data-domain="${escapeHtml(d)}" onclick="removeAllowedDomain(this.dataset.domain)" class="text-[#C93B3B] hover:underline">
                 移除
               </button>
             </div>
@@ -2084,7 +2116,7 @@
                 <div class="flex items-center gap-2 shrink-0">
                   ${
                     c.status === 'UNUSED' && IS_API_MODE
-                      ? `<button type="button" onclick="revokeInviteCode('${escapeHtml(c.code)}')" class="text-[11px] text-[#5E6670] hover:text-[#C93B3B]">作废</button>`
+                      ? `<button type="button" data-code="${escapeHtml(c.code)}" onclick="revokeInviteCode(this.dataset.code)" class="text-[11px] text-[#5E6670] hover:text-[#C93B3B]">作废</button>`
                       : ''
                   }
                   <span class="px-2 py-0.5 rounded-[2px] text-[11px] ${
@@ -2132,10 +2164,10 @@
                   <span class="tabular-nums text-right">剩余 <strong class="text-[#1A1D21]">${pct}%</strong> <span class="font-code text-[11px]">(${Number(u.usedToday).toLocaleString()} / ${Number(u.dailyQuota).toLocaleString()})</span></span>
                 </div>
                 <div class="pt-1 grid grid-cols-2 gap-2">
-                  <button type="button" onclick="unfreezeUser('${escapeHtml(u.id)}')" class="py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] font-medium rounded-[3px] transition-colors">
+                  <button type="button" data-user-id="${escapeHtml(u.id)}" onclick="unfreezeUser(this.dataset.userId)" class="py-2 bg-white border border-[#DCDCD8] hover:border-[#1A1D21] text-[#1A1D21] font-medium rounded-[3px] transition-colors">
                     解封并清零
                   </button>
-                  <button type="button" onclick="boostUserQuota('${escapeHtml(u.id)}')" class="py-2 bg-[#13161B] hover:bg-[#2D6094] text-white font-medium rounded-[3px] transition-colors">
+                  <button type="button" data-user-id="${escapeHtml(u.id)}" onclick="boostUserQuota(this.dataset.userId)" class="py-2 bg-[#13161B] hover:bg-[#2D6094] text-white font-medium rounded-[3px] transition-colors">
                     追加 +25,000 Token
                   </button>
                 </div>

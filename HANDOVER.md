@@ -90,7 +90,7 @@ gitGraph
 如果你拿到当前文件夹后需要初始化 Git 历史，可直接在终端执行：
 
 ```bash
-cd /Users/xujunyuan/Documents/dev/atlas
+cd /path/to/atlas
 git init
 git checkout -b main
 git add .
@@ -115,7 +115,7 @@ git tag -a v1.0.0 -m "ATLAS v1.0.0 Release (Passed 100/100 Web Engineering Audit
 ### 2.1 分支命名规范
 | 分支类型 | 命名规则 | 适用场景 | 示例 |
 | :--- | :--- | :--- | :--- |
-| **主发布分支** | `main` | 仅存放已通过 `web_audit_tool.py` 审计且经过真机联调的生产代码，受保护分支 | `main` |
+| **主发布分支** | `main` | 仅存放已通过 `npm run typecheck` 检查且经过真机联调的生产代码，受保护分支 | `main` |
 | **日常集成** | `develop` | 各特性分支开发完成后的汇总测试分支 | `develop` |
 | **功能特性** | `feature/<模块名>` | 独立新功能开发（如新增 RAG 课程库、PDF 论文解析等） | `feature/rag-kb`, `feature/latex-ocr` |
 | **缺陷修复** | `fix/<问题>` 或 `hotfix/<问题>` | 生产紧急漏洞或学术白名单正则误杀修复 | `fix/history-regex-false-positive` |
@@ -137,7 +137,7 @@ git tag -a v1.0.0 -m "ATLAS v1.0.0 Release (Passed 100/100 Web Engineering Audit
 ## 三、 仓库文件目录树与模块职责矩阵
 
 ```text
-/Users/xujunyuan/Documents/dev/atlas/
+atlas/
 ├── HANDOVER.md                 # 【当前文件】项目工程交接、Git 演进与运维全景手册
 ├── PRD.md                      # 项目核心需求与系统规格说明书 (v2.0)
 ├── CHANGELOG.md                # 项目详细版本演进独立记录
@@ -275,7 +275,7 @@ GLOBAL_DAILY_TOKEN_LIMIT="2000000"# 全站每日硬熔断 Token 安全线
 在安装了 Docker 的云服务器上执行：
 
 ```bash
-cd /Users/xujunyuan/Documents/dev/atlas
+cd /path/to/atlas
 
 # 1. 检查环境变量
 cp .env.example .env
@@ -291,7 +291,7 @@ docker compose logs -f atlas-web
 
 ### 7.3 Cloudflare Worker 部署（拓扑 A 场景）
 ```bash
-cd /Users/xujunyuan/Documents/dev/atlas/cloudflare-worker
+cd /path/to/atlas/cloudflare-worker
 
 # 登录 Cloudflare
 npx wrangler login
@@ -314,8 +314,8 @@ npx wrangler deploy
    * 修改发信代码时，必须先验证邀请码是否处于 `UNUSED`，坚决不能先发邮件再验邀请码，否则会导致外网恶意爬虫打爆 SMTP 邮箱额度。
 3. **红线三：申诉处理必须维持「阅后即焚」**：
    * 当管理员在后台审批通过或驳回后，必须将 `AppealQueue.promptSnippet` 清空（设为 `null`），避免服务器长期留存争议内容。
-4. **静态质量审计要求**：
-   * 每次修改前端或 API 代码后，必须运行 `python3 /Users/xujunyuan/Documents/AI_Skills/website-engineering/web_audit_tool.py /Users/xujunyuan/Documents/dev/atlas`，确保得分保持在 **85 分以上（目标 100 分）**。
+4. **静态类型与构建校验要求**：
+   * 每次修改前端或 API 代码后，请运行 `npm run typecheck`（以及上线前执行 `npm run build`）验证类型与构建无误。
 
 ---
 

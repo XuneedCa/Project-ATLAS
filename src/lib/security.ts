@@ -24,12 +24,37 @@ export interface AdminPayload {
 
 export type AuthenticatedUser = User & { inviteCode: InviteCode | null };
 
+const globalForSecurity = globalThis as unknown as {
+  devSigningSecret?: string;
+  warnedMissingSigningSecret?: boolean;
+  warnedMissingAdminCode?: boolean;
+};
+
 function getSigningSecret(): string {
-  const envSecret = process.env.SESSION_SIGNING_SECRET;
-  if (envSecret && !envSecret.startsWith("REPLACE_WITH_")) {
+  const envSecret = process.env.SESSION_SIGNING_SECRET?.trim();
+  const isPlaceholder = !envSecret || envSecret.startsWith("REPLACE_WITH_");
+  const minLength = process.env.NODE_ENV === "production" ? 32 : 16;
+
+  if (!isPlaceholder && envSecret.length >= minLength) {
     return envSecret;
   }
-  return "atlas-dev-signing-secret-change-in-production";
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "SESSION_SIGNING_SECRET must be configured with at least 32 characters in production"
+    );
+  }
+
+  if (!globalForSecurity.devSigningSecret) {
+    globalForSecurity.devSigningSecret = crypto.randomBytes(32).toString("hex");
+  }
+  if (!globalForSecurity.warnedMissingSigningSecret) {
+    globalForSecurity.warnedMissingSigningSecret = true;
+    console.warn(
+      "[ATLAS Security] SESSION_SIGNING_SECRET missing or weak; using ephemeral per-process dev secret."
+    );
+  }
+  return globalForSecurity.devSigningSecret;
 }
 
 function hmacSign(data: string): string {
@@ -39,7 +64,7 @@ function hmacSign(data: string): string {
     .digest("base64url");
 }
 
-function safeEqualStrings(a: string, b: string): boolean {
+export function safeEqualStrings(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
   if (bufA.length !== bufB.length) return false;
@@ -144,7 +169,11 @@ export function getCookieValue(request: Request, name: string): string | null {
     if (eqIdx === -1) continue;
     const key = part.slice(0, eqIdx).trim();
     if (key === name) {
-      return decodeURIComponent(part.slice(eqIdx + 1).trim());
+      try {
+        return decodeURIComponent(part.slice(eqIdx + 1).trim());
+      } catch {
+        return null;
+      }
     }
   }
   return null;
@@ -182,17 +211,13 @@ export function buildCookieHeader(
   return parts.join("; ");
 }
 
-export function extractSessionToken(request: Request, fallbackToken?: string): string | null {
+export function extractSessionToken(request: Request): string | null {
   const cookieToken = getCookieValue(request, ATLAS_SESSION_COOKIE);
   if (cookieToken) return cookieToken;
 
   const authHeader = request.headers.get("authorization");
   if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
     return authHeader.slice(7).trim();
-  }
-
-  if (fallbackToken && typeof fallbackToken === "string") {
-    return fallbackToken.trim();
   }
 
   return null;
@@ -203,10 +228,9 @@ export function extractSessionToken(request: Request, fallbackToken?: string): s
  * and executes deterministic UTC+8 daily quota/strike resets and 24h freeze expiration.
  */
 export async function authenticateUser(
-  request: Request,
-  fallbackToken?: string
+  request: Request
 ): Promise<{ user: AuthenticatedUser } | { error: string; status: number }> {
-  const rawToken = extractSessionToken(request, fallbackToken);
+  const rawToken = extractSessionToken(request);
   const payload = verifySessionToken(rawToken);
   if (!payload) {
     return { error: "请先使用校园邮箱完成登录或激活绑定", status: 401 };
@@ -251,30 +275,31 @@ export async function authenticateUser(
   return { user };
 }
 
-export function getConfiguredAdminCode(): string {
-  const code = process.env.ADMIN_DASHBOARD_CODE;
+export function getConfiguredAdminCode(): string | null {
+  const code = process.env.ADMIN_DASHBOARD_CODE?.trim();
   if (code && !code.startsWith("REPLACE_WITH_")) {
     return code;
   }
-  return "atlas-admin-2026";
+  if (!globalForSecurity.warnedMissingAdminCode) {
+    globalForSecurity.warnedMissingAdminCode = true;
+    console.error("[ATLAS Security] ADMIN_DASHBOARD_CODE is not configured; admin login is disabled.");
+  }
+  return null;
 }
 
 export function verifyAdminPasscode(passcode: string | null | undefined): boolean {
   if (!passcode) return false;
-  return safeEqualStrings(String(passcode).trim(), getConfiguredAdminCode());
+  const configured = getConfiguredAdminCode();
+  if (!configured) return false;
+  return safeEqualStrings(String(passcode).trim(), configured);
 }
 
 /**
- * Verifies admin authorization via signed HttpOnly cookie or X-Admin-Code header.
+ * Verifies admin authorization strictly via signed HttpOnly cookie.
  */
 export function verifyAdminRequest(request: Request): boolean {
   const adminCookie = getCookieValue(request, ATLAS_ADMIN_COOKIE);
-  if (verifyAdminToken(adminCookie)) return true;
-
-  const headerCode = request.headers.get("x-admin-code");
-  if (headerCode && verifyAdminPasscode(headerCode)) return true;
-
-  return false;
+  return verifyAdminToken(adminCookie);
 }
 
 export function serializeUser(user: AuthenticatedUser) {

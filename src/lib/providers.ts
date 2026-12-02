@@ -150,6 +150,94 @@ function cleanEnvSecret(raw: string | undefined): string {
   return val;
 }
 
+const METADATA_HOSTS = new Set([
+  "169.254.169.254",
+  "169.254.170.2",
+  "100.100.100.200",
+  "metadata.google.internal",
+  "metadata.goog",
+]);
+
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host === "0.0.0.0" ||
+    host === "::" ||
+    host === "::1"
+  ) {
+    return true;
+  }
+  if (
+    host.startsWith("127.") ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    host.startsWith("169.254.") ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+  ) {
+    return true;
+  }
+  if (
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("fe80:") ||
+    host.startsWith("::ffff:")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Validates provider Base URL against SSRF (blocks metadata endpoints, private IPs, and insecure HTTP in production).
+ */
+export function validateProviderBaseUrl(rawUrl: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    throw new Error("Base URL 格式无效");
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Base URL 仅支持 https:// 或 http:// 协议");
+  }
+
+  const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!host) {
+    throw new Error("Base URL 缺少主机名");
+  }
+
+  if (METADATA_HOSTS.has(host)) {
+    throw new Error("禁止配置云元数据地址作为 Base URL");
+  }
+
+  const allowPrivate = process.env.ALLOW_PRIVATE_PROVIDER_URLS === "true";
+  const isPrivate = isPrivateOrLocalHostname(host);
+
+  if (!allowPrivate) {
+    if (process.env.NODE_ENV === "production") {
+      if (parsed.protocol !== "https:") {
+        throw new Error("生产环境 Base URL 必须使用 https:// 协议");
+      }
+      if (isPrivate) {
+        throw new Error("禁止配置内网或回环地址作为 Base URL");
+      }
+    } else {
+      const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+      if (isPrivate && !isLoopback) {
+        throw new Error("禁止配置内网或链路本地地址作为 Base URL");
+      }
+      if (!isLoopback && parsed.protocol !== "https:") {
+        throw new Error("非本地 Base URL 必须使用 https:// 协议");
+      }
+    }
+  }
+
+  return parsed.toString().replace(/\/+$/, "");
+}
+
 function getGeminiConfig() {
   const db = getOverride("gemini");
   const envKey =
@@ -422,15 +510,16 @@ async function fetchGeminiLiveModels(): Promise<{
   if (!cfg.configured) return { models: [] };
 
   try {
+    const safeBaseUrl = validateProviderBaseUrl(cfg.baseUrl);
     let res: Response;
     if (cfg.isCustomRelay) {
-      res = await fetch(`${cfg.baseUrl}/models`, {
+      res = await fetch(`${safeBaseUrl}/models`, {
         headers: { "X-Internal-Auth": cfg.relaySignature },
         signal: AbortSignal.timeout(4500),
       });
     } else {
       res = await fetch(
-        `${cfg.baseUrl}/v1beta/models?key=${encodeURIComponent(cfg.apiKey)}&pageSize=100`,
+        `${safeBaseUrl}/v1beta/models?key=${encodeURIComponent(cfg.apiKey)}&pageSize=100`,
         { signal: AbortSignal.timeout(4500) }
       );
     }
@@ -490,7 +579,8 @@ async function fetchOpenAICompatibleLiveModels(params: {
   costOverrides?: Map<string, number>;
 }): Promise<{ models: ModelDefinition[]; error?: string }> {
   try {
-    const res = await fetch(`${params.baseUrl}/models`, {
+    const safeBaseUrl = validateProviderBaseUrl(params.baseUrl);
+    const res = await fetch(`${safeBaseUrl}/models`, {
       headers: { Authorization: `Bearer ${params.apiKey}` },
       signal: AbortSignal.timeout(4500),
     });
@@ -546,7 +636,8 @@ async function fetchAnthropicLiveModels(): Promise<{
   if (!cfg.configured) return { models: [] };
 
   try {
-    const res = await fetch(`${cfg.baseUrl}/v1/models`, {
+    const safeBaseUrl = validateProviderBaseUrl(cfg.baseUrl);
+    const res = await fetch(`${safeBaseUrl}/v1/models`, {
       headers: {
         "x-api-key": cfg.apiKey,
         "anthropic-version": "2023-06-01",
@@ -1177,6 +1268,7 @@ export async function* streamChatCompletion(params: {
     if (!cfg.configured) {
       throw new Error(`未配置 ${getProviderEnvHint("gemini")}`);
     }
+    const safeBaseUrl = validateProviderBaseUrl(cfg.baseUrl);
 
     const contents = [
       ...history.map((turn) => ({
@@ -1192,7 +1284,7 @@ export async function* streamChatCompletion(params: {
 
     if (cfg.isCustomRelay) {
       headers["X-Internal-Auth"] = cfg.relaySignature;
-      endpoint = cfg.baseUrl;
+      endpoint = safeBaseUrl;
       bodyObj = {
         model: model.id,
         stream: true,
@@ -1201,7 +1293,7 @@ export async function* streamChatCompletion(params: {
         generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
       };
     } else {
-      endpoint = `${cfg.baseUrl}/v1beta/models/${encodeURIComponent(
+      endpoint = `${safeBaseUrl}/v1beta/models/${encodeURIComponent(
         model.id
       )}:streamGenerateContent?alt=sse&key=${encodeURIComponent(cfg.apiKey)}`;
       bodyObj = {
@@ -1233,13 +1325,14 @@ export async function* streamChatCompletion(params: {
     if (!cfg.configured) {
       throw new Error(`未配置 ${getProviderEnvHint("anthropic")}`);
     }
+    const safeBaseUrl = validateProviderBaseUrl(cfg.baseUrl);
 
     const messages = [
       ...history.map((turn) => ({ role: turn.role, content: turn.content })),
       { role: "user" as const, content: promptText },
     ];
 
-    const res = await fetch(`${cfg.baseUrl}/v1/messages`, {
+    const res = await fetch(`${safeBaseUrl}/v1/messages`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1286,6 +1379,7 @@ export async function* streamChatCompletion(params: {
   if (!apiKey || !baseUrl) {
     throw new Error(`未配置 ${getProviderEnvHint(model.provider)}`);
   }
+  const safeBaseUrl = validateProviderBaseUrl(baseUrl);
 
   const messages = [
     { role: "system", content: systemInstruction },
@@ -1297,13 +1391,14 @@ export async function* streamChatCompletion(params: {
     model: model.id,
     messages,
     stream: true,
+    max_tokens: model.supportsReasoning ? 4096 : 2048,
     stream_options: { include_usage: true },
   };
   if (model.id !== "deepseek-reasoner") {
     payload.temperature = 0.4;
   }
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
+  const res = await fetch(`${safeBaseUrl}/chat/completions`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1362,6 +1457,7 @@ export async function runFastClassification(
       if (pid === "gemini") {
         const gemini = getGeminiConfig();
         if (!gemini.configured) continue;
+        const safeBaseUrl = validateProviderBaseUrl(gemini.baseUrl);
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         const modelId = pickLiveModel("gemini", "gemini-2.5-flash");
         let endpoint: string;
@@ -1369,7 +1465,7 @@ export async function runFastClassification(
 
         if (gemini.isCustomRelay) {
           headers["X-Internal-Auth"] = gemini.relaySignature;
-          endpoint = gemini.baseUrl;
+          endpoint = safeBaseUrl;
           bodyObj = {
             model: modelId,
             stream: false,
@@ -1382,7 +1478,7 @@ export async function runFastClassification(
             },
           };
         } else {
-          endpoint = `${gemini.baseUrl}/v1beta/models/${encodeURIComponent(
+          endpoint = `${safeBaseUrl}/v1beta/models/${encodeURIComponent(
             modelId
           )}:generateContent?key=${encodeURIComponent(gemini.apiKey)}`;
           bodyObj = {
@@ -1432,8 +1528,9 @@ export async function runFastClassification(
             ? options.preferredModelId
             : defaultModel;
         if (!modelId) continue;
+        const safeBaseUrl = validateProviderBaseUrl(cfg.baseUrl);
 
-        const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+        const res = await fetch(`${safeBaseUrl}/chat/completions`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1463,9 +1560,10 @@ export async function runFastClassification(
       if (pid === "anthropic") {
         const anthropic = getAnthropicConfig();
         if (!anthropic.configured) continue;
+        const safeBaseUrl = validateProviderBaseUrl(anthropic.baseUrl);
         const modelId = pickLiveModel("anthropic", "claude-3-5-haiku-latest");
 
-        const res = await fetch(`${anthropic.baseUrl}/v1/messages`, {
+        const res = await fetch(`${safeBaseUrl}/v1/messages`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

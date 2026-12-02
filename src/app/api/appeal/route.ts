@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { ensureDatabaseSeeded, ensureTodayCircuit, parseAcademicWhitelist } from "@/lib/bootstrap";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { authenticateUser, verifyAdminRequest } from "@/lib/security";
 import { getTodayDateStringUTC8 } from "@/lib/time";
 
@@ -24,12 +25,16 @@ export async function POST(request: Request) {
 
     // 动作 1：正常回答的评价（需校验会话与记录归属）
     if (action === "RATE_RESPONSE") {
-      const authRes = await authenticateUser(
-        request,
-        typeof body.sessionToken === "string" ? body.sessionToken : undefined
-      );
+      const authRes = await authenticateUser(request);
       if ("error" in authRes) {
         return NextResponse.json({ error: authRes.error }, { status: authRes.status });
+      }
+      const rateLimit = checkRateLimit(`appeal:rate:${authRes.user.id}`, 20, 60_000);
+      if (!rateLimit.allowed) {
+        return NextResponse.json(
+          { error: "操作过于频繁，请稍后再试" },
+          { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
+        );
       }
 
       const logId = String(body.logId || "").trim();
@@ -52,12 +57,16 @@ export async function POST(request: Request) {
 
     // 动作 2：同学主动点击申诉误判（唯一进入人工审核队列的入口）
     if (action === "SUBMIT_APPEAL") {
-      const authRes = await authenticateUser(
-        request,
-        typeof body.sessionToken === "string" ? body.sessionToken : undefined
-      );
+      const authRes = await authenticateUser(request);
       if ("error" in authRes) {
         return NextResponse.json({ error: authRes.error }, { status: authRes.status });
+      }
+      const rateLimit = checkRateLimit(`appeal:submit:${authRes.user.id}`, 20, 60_000);
+      if (!rateLimit.allowed) {
+        return NextResponse.json(
+          { error: "申诉提交过于频繁，请稍后再试" },
+          { status: 429, headers: { "Retry-After": String(rateLimit.retryAfterSeconds) } }
+        );
       }
 
       const logId = String(body.logId || "").trim();
@@ -184,9 +193,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ error: "未知评价或申诉操作" }, { status: 400 });
   } catch (err) {
-    return NextResponse.json(
-      { error: "评价与申诉接口异常", detail: String(err) },
-      { status: 500 }
-    );
+    console.error("[ATLAS Appeal Error]", err);
+    return NextResponse.json({ error: "评价与申诉接口异常" }, { status: 500 });
   }
 }

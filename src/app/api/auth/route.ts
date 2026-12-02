@@ -13,11 +13,19 @@ import { ensureDatabaseSeeded } from "@/lib/bootstrap";
 import { sendOtpEmail, shouldExposePreviewOtp } from "@/lib/mailer";
 import { prisma } from "@/lib/prisma";
 import {
+  checkRateLimit,
+  getClientIp,
+  isRateLimited,
+  recordRateLimitHit,
+  resetRateLimit,
+} from "@/lib/rate-limit";
+import {
   ATLAS_SESSION_COOKIE,
   authenticateUser,
   buildCookieHeader,
   generateSessionId,
   hashPassword,
+  safeEqualStrings,
   serializeUser,
   signSessionToken,
   verifyPassword,
@@ -25,6 +33,19 @@ import {
 import { getTodayDateStringUTC8 } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
+
+const AUTH_WINDOW_MS = 15 * 60_000;
+const MAX_OTP_ATTEMPTS = 5;
+
+function rateLimitResponse(message: string, retryAfterSeconds: number) {
+  return NextResponse.json(
+    { error: message },
+    {
+      status: 429,
+      headers: { "Retry-After": String(retryAfterSeconds) },
+    }
+  );
+}
 
 function normalizeEmailParts(emailPrefix: unknown, emailDomain: unknown) {
   const cleanPrefix = String(emailPrefix || "")
@@ -67,9 +88,10 @@ export async function POST(request: Request) {
     await ensureDatabaseSeeded();
     const body = (await request.json()) as Record<string, unknown>;
     const action = String(body.action || "").trim();
+    const clientIp = getClientIp(request);
 
     if (action === "LOGOUT") {
-      const authRes = await authenticateUser(request, String(body.sessionToken || ""));
+      const authRes = await authenticateUser(request);
       if ("user" in authRes) {
         await prisma.user.update({
           where: { id: authRes.user.id },
@@ -99,6 +121,14 @@ export async function POST(request: Request) {
 
     // 动作 1：前置校验邀请码与白名单域名，再发送 6 位邮箱验证码（Red Line #2）
     if (action === "SEND_OTP") {
+      const ipLimit = checkRateLimit(`auth:send_otp:${clientIp}`, 5, AUTH_WINDOW_MS);
+      if (!ipLimit.allowed) {
+        return rateLimitResponse(
+          `发送验证码过于频繁，请 ${ipLimit.retryAfterSeconds} 秒后再试`,
+          ipLimit.retryAfterSeconds
+        );
+      }
+
       if (!allowedDomainRecord) {
         return NextResponse.json(
           { error: `邮箱后缀 @${cleanDomain} 不在校园白名单内` },
@@ -179,6 +209,14 @@ export async function POST(request: Request) {
 
     // 动作 2：完成“邮箱 + 验证码 + 密码 + 邀请码”四要素 1:1 绑定注册
     if (action === "REGISTER_BIND") {
+      const ipLimit = checkRateLimit(`auth:register:${clientIp}`, 10, AUTH_WINDOW_MS);
+      if (!ipLimit.allowed) {
+        return rateLimitResponse(
+          `注册请求过于频繁，请 ${ipLimit.retryAfterSeconds} 秒后再试`,
+          ipLimit.retryAfterSeconds
+        );
+      }
+
       if (!allowedDomainRecord) {
         return NextResponse.json({ error: "非白名单邮箱域名，禁止注册" }, { status: 400 });
       }
@@ -199,7 +237,18 @@ export async function POST(request: Request) {
         orderBy: { createdAt: "desc" },
       });
 
-      if (!otpRecord || otpRecord.code !== otpInput || otpRecord.expiresAt < new Date()) {
+      if (!otpRecord || otpRecord.expiresAt < new Date()) {
+        return NextResponse.json({ error: "邮箱验证码错误或已过期" }, { status: 400 });
+      }
+      if (otpRecord.attempts >= MAX_OTP_ATTEMPTS) {
+        await prisma.emailVerification.delete({ where: { id: otpRecord.id } }).catch(() => {});
+        return NextResponse.json({ error: "验证码错误次数过多，请重新获取" }, { status: 429 });
+      }
+      if (!safeEqualStrings(otpRecord.code, otpInput)) {
+        await prisma.emailVerification.update({
+          where: { id: otpRecord.id },
+          data: { attempts: { increment: 1 } },
+        });
         return NextResponse.json({ error: "邮箱验证码错误或已过期" }, { status: 400 });
       }
 
@@ -263,7 +312,6 @@ export async function POST(request: Request) {
 
       const res = NextResponse.json({
         ok: true,
-        sessionToken,
         user: serializeUser(createdUser),
       });
       res.headers.set(
@@ -275,6 +323,23 @@ export async function POST(request: Request) {
 
     // 动作 3：日常账号密码登录（更新单设备会话锁）
     if (action === "LOGIN") {
+      const ipLimit = checkRateLimit(`auth:login:ip:${clientIp}`, 15, AUTH_WINDOW_MS);
+      if (!ipLimit.allowed) {
+        return rateLimitResponse(
+          `登录尝试过于频繁，请 ${ipLimit.retryAfterSeconds} 秒后再试`,
+          ipLimit.retryAfterSeconds
+        );
+      }
+
+      const failKey = `auth:login:fail:${fullEmail}`;
+      const accountLock = isRateLimited(failKey, 5, AUTH_WINDOW_MS);
+      if (accountLock.limited) {
+        return rateLimitResponse(
+          `密码连续错误次数过多，请 ${accountLock.retryAfterSeconds} 秒后再试或通过邮箱找回密码`,
+          accountLock.retryAfterSeconds
+        );
+      }
+
       const passcode = String(body.userPasscode || "");
       const user = await prisma.user.findUnique({
         where: { email: fullEmail },
@@ -282,8 +347,10 @@ export async function POST(request: Request) {
       });
 
       if (!user || !verifyPassword(passcode, user.passwordDigest)) {
+        recordRateLimitHit(failKey, AUTH_WINDOW_MS);
         return NextResponse.json({ error: "邮箱或密码不正确" }, { status: 401 });
       }
+      resetRateLimit(failKey);
 
       if (user.status === "BANNED") {
         return NextResponse.json({ error: "该账号已被停用" }, { status: 403 });
@@ -331,7 +398,6 @@ export async function POST(request: Request) {
 
       const res = NextResponse.json({
         ok: true,
-        sessionToken,
         user: serializeUser(updatedUser),
       });
       res.headers.set(
@@ -343,6 +409,14 @@ export async function POST(request: Request) {
 
     // 动作 4：通过邮箱验证码自助找回密码并刷新单设备会话锁
     if (action === "RESET_PASSWORD") {
+      const ipLimit = checkRateLimit(`auth:reset:${clientIp}`, 10, AUTH_WINDOW_MS);
+      if (!ipLimit.allowed) {
+        return rateLimitResponse(
+          `重置密码请求过于频繁，请 ${ipLimit.retryAfterSeconds} 秒后再试`,
+          ipLimit.retryAfterSeconds
+        );
+      }
+
       if (!allowedDomainRecord) {
         return NextResponse.json({ error: "非白名单邮箱域名" }, { status: 400 });
       }
@@ -359,6 +433,15 @@ export async function POST(request: Request) {
       if (!user) {
         return NextResponse.json({ error: "账号不存在，请先注册绑定" }, { status: 404 });
       }
+      if (user.status === "BANNED") {
+        return NextResponse.json({ error: "该账号已被停用" }, { status: 403 });
+      }
+      if (user.expiresAt < new Date()) {
+        return NextResponse.json(
+          { error: "该邀请码对应的使用有效期已到期，请联系管理员续期" },
+          { status: 403 }
+        );
+      }
 
       const otpInput = String(body.otpCode || "").trim();
       const otpRecord = await prisma.emailVerification.findFirst({
@@ -366,7 +449,18 @@ export async function POST(request: Request) {
         orderBy: { createdAt: "desc" },
       });
 
-      if (!otpRecord || otpRecord.code !== otpInput || otpRecord.expiresAt < new Date()) {
+      if (!otpRecord || otpRecord.expiresAt < new Date()) {
+        return NextResponse.json({ error: "邮箱验证码错误或已过期" }, { status: 400 });
+      }
+      if (otpRecord.attempts >= MAX_OTP_ATTEMPTS) {
+        await prisma.emailVerification.delete({ where: { id: otpRecord.id } }).catch(() => {});
+        return NextResponse.json({ error: "验证码错误次数过多，请重新获取" }, { status: 429 });
+      }
+      if (!safeEqualStrings(otpRecord.code, otpInput)) {
+        await prisma.emailVerification.update({
+          where: { id: otpRecord.id },
+          data: { attempts: { increment: 1 } },
+        });
         return NextResponse.json({ error: "邮箱验证码错误或已过期" }, { status: 400 });
       }
 
@@ -396,7 +490,6 @@ export async function POST(request: Request) {
 
       const res = NextResponse.json({
         ok: true,
-        sessionToken,
         user: serializeUser(updatedUser),
       });
       res.headers.set(
@@ -411,9 +504,7 @@ export async function POST(request: Request) {
     if (String(err).includes("INVITE_ALREADY_BOUND")) {
       return NextResponse.json({ error: "邀请码已被其他同学抢先绑定" }, { status: 403 });
     }
-    return NextResponse.json(
-      { error: "认证服务处理异常", detail: String(err) },
-      { status: 500 }
-    );
+    console.error("[ATLAS Auth Error]", err);
+    return NextResponse.json({ error: "认证服务处理异常" }, { status: 500 });
   }
 }

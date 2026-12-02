@@ -9,7 +9,9 @@ import {
   invalidateProviderCache,
   saveAdminModelSettings,
   syncLiveModelCatalog,
+  validateProviderBaseUrl,
 } from "@/lib/providers";
+import { checkRateLimit, getClientIp, resetRateLimit } from "@/lib/rate-limit";
 import {
   computeQuotaPercentage,
   getDefaultDailyTokenBudget,
@@ -145,10 +147,8 @@ export async function GET(request: Request) {
       systemPrompt: await getSystemPromptState(),
     });
   } catch (err) {
-    return NextResponse.json(
-      { error: "管理员数据加载失败", detail: String(err) },
-      { status: 500 }
-    );
+    console.error("[ATLAS Admin GET Error]", err);
+    return NextResponse.json({ error: "管理员数据加载失败" }, { status: 500 });
   }
 }
 
@@ -159,10 +159,24 @@ export async function POST(request: Request) {
     const action = String(body.action || "").trim();
 
     if (action === "ADMIN_LOGIN") {
+      const clientIp = getClientIp(request);
+      const loginLimitKey = `admin:login:${clientIp}`;
+      const limitCheck = checkRateLimit(loginLimitKey, 8, 15 * 60_000);
+      if (!limitCheck.allowed) {
+        return NextResponse.json(
+          { error: `管理员登录尝试过于频繁，请 ${limitCheck.retryAfterSeconds} 秒后再试` },
+          {
+            status: 429,
+            headers: { "Retry-After": String(limitCheck.retryAfterSeconds) },
+          }
+        );
+      }
+
       const passcode = String(body.passcode || "");
       if (!verifyAdminPasscode(passcode)) {
         return NextResponse.json({ error: "管理员口令不正确" }, { status: 401 });
       }
+      resetRateLimit(loginLimitKey);
       const token = signAdminToken();
       const res = NextResponse.json({ ok: true });
       res.headers.set("Set-Cookie", buildCookieHeader(ATLAS_ADMIN_COOKIE, token, 12 * 60 * 60, request));
@@ -193,7 +207,7 @@ export async function POST(request: Request) {
         update: { isActive: true },
         create: {
           domain: clean,
-          description: body.description ? String(body.description) : "后台动态添加",
+          description: body.description ? String(body.description).trim().slice(0, 120) : "后台动态添加",
           isActive: true,
         },
       });
@@ -243,17 +257,28 @@ export async function POST(request: Request) {
       const validDays = Math.max(1, Math.min(3650, Number(body.validDays || 180)));
       const batchNote = body.batchNote ? String(body.batchNote).trim().slice(0, 80) : "后台生成";
 
-      const suffix = crypto.randomBytes(2).toString("hex").toUpperCase();
-      const code = `ATLAS-2026-${suffix}`;
-      const created = await prisma.inviteCode.create({
-        data: {
-          code,
-          initialQuota,
-          validDays,
-          batchNote,
-          status: "UNUSED",
-        },
-      });
+      let created = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const suffix = crypto.randomBytes(5).toString("hex").toUpperCase();
+        const code = `ATLAS-2026-${suffix}`;
+        try {
+          created = await prisma.inviteCode.create({
+            data: {
+              code,
+              initialQuota,
+              validDays,
+              batchNote,
+              status: "UNUSED",
+            },
+          });
+          break;
+        } catch (err) {
+          if (attempt === 2) throw err;
+        }
+      }
+      if (!created) {
+        return NextResponse.json({ error: "生成邀请码失败，请重试" }, { status: 500 });
+      }
 
       return NextResponse.json({
         ok: true,
@@ -283,6 +308,13 @@ export async function POST(request: Request) {
 
     if (action === "UNFREEZE_USER") {
       const userId = String(body.userId || "").trim();
+      if (!userId) {
+        return NextResponse.json({ error: "缺少用户 ID" }, { status: 400 });
+      }
+      const existingUser = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+      if (!existingUser) {
+        return NextResponse.json({ error: "未找到该用户" }, { status: 404 });
+      }
       const updated = await prisma.user.update({
         where: { id: userId },
         data: { status: "ACTIVE", strikeCountToday: 0, frozenUntil: null },
@@ -292,6 +324,13 @@ export async function POST(request: Request) {
 
     if (action === "BOOST_QUOTA") {
       const userId = String(body.userId || "").trim();
+      if (!userId) {
+        return NextResponse.json({ error: "缺少用户 ID" }, { status: 400 });
+      }
+      const existingUser = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+      if (!existingUser) {
+        return NextResponse.json({ error: "未找到该用户" }, { status: 404 });
+      }
       const rawAmount = Number(body.amount || 25_000);
       const amount = Math.max(
         1_000,
@@ -349,10 +388,21 @@ export async function POST(request: Request) {
       const existing = await prisma.providerConfig.findUnique({ where: { provider } });
       const newApiKeyRaw = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
       const apiKey = newApiKeyRaw || existing?.apiKey || "";
-      const baseUrl =
+      let baseUrl =
         typeof body.baseUrl === "string"
           ? body.baseUrl.trim().replace(/\/+$/, "")
           : existing?.baseUrl || "";
+
+      if (baseUrl) {
+        try {
+          baseUrl = validateProviderBaseUrl(baseUrl);
+        } catch (err) {
+          return NextResponse.json(
+            { error: err instanceof Error ? err.message : "Base URL 校验失败" },
+            { status: 400 }
+          );
+        }
+      }
 
       let prevExtra: Record<string, string> = {};
       try {
@@ -404,6 +454,9 @@ export async function POST(request: Request) {
 
     if (action === "CLEAR_PROVIDER_CONFIG") {
       const provider = String(body.provider || "").trim().toLowerCase();
+      if (!["gemini", "deepseek", "openai", "anthropic", "custom"].includes(provider)) {
+        return NextResponse.json({ error: "不支持的模型供应商" }, { status: 400 });
+      }
       await prisma.providerConfig.deleteMany({ where: { provider } });
       invalidateProviderCache();
       return NextResponse.json({
@@ -479,9 +532,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ error: "未知管理操作" }, { status: 400 });
   } catch (err) {
-    return NextResponse.json(
-      { error: "管理员操作异常", detail: String(err) },
-      { status: 500 }
-    );
+    console.error("[ATLAS Admin POST Error]", err);
+    return NextResponse.json({ error: "管理员操作异常" }, { status: 500 });
   }
 }

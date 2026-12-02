@@ -4,6 +4,40 @@
 
 ---
 
+## [v1.4.1] - 2026-12-02 — 全站安全审计与纵深加固
+
+### 新增 (Added)
+- **内存滑动窗口速率限制器（[src/lib/rate-limit.ts](src/lib/rate-limit.ts)）**：
+  - 新增有界内存限流模块（`checkRateLimit` / `isRateLimited` / `recordRateLimitHit` / `resetRateLimit` / `getClientIp`），按客户端 IP 与邮箱账号维度防护暴力破解与高频刷接口，并在 Map 超过阈值时自动清理过期条目防止内存泄漏。
+- **OTP 失败尝试计数（[prisma/schema.prisma](prisma/schema.prisma)）**：
+  - `EmailVerification` 新增 `attempts Int @default(0)` 字段，限制单条 6 位验证码最多尝试 5 次。
+
+### 变更与安全加固 (Security & Changed)
+- **消除硬编码回退密钥与口令并收紧认证边界（[src/lib/security.ts](src/lib/security.ts)、[src/app/api/auth/route.ts](src/app/api/auth/route.ts)、[src/app/api/admin/route.ts](src/app/api/admin/route.ts)）**：
+  - 移除 `SESSION_SIGNING_SECRET`（`"atlas-dev-signing-secret-change-in-production"`）与 `ADMIN_DASHBOARD_CODE`（`"atlas-admin-2026"`）的硬编码回退值；生产环境缺失强签名密钥时直接 Fail-Closed 抛出异常，非生产环境使用单进程随机生成的临时密钥；未配置管理员口令时禁用管理员登录。
+  - 移除 `verifyAdminRequest` 中未经限流的 `X-Admin-Code` 请求头鉴权回退，统一仅认可签名 `HttpOnly` Cookie（`atlas_admin`）。
+  - 停止在 `REGISTER_BIND` / `LOGIN` / `RESET_PASSWORD` 的 JSON 响应体中返回 `sessionToken`，并移除 `extractSessionToken` / `authenticateUser` 对请求体 `sessionToken` 回退参数的接收，彻底收口至 `HttpOnly` Cookie 与 `Bearer` 请求头。
+  - 为 `ADMIN_LOGIN`（8 次/15 分钟/IP）、`SEND_OTP`（5 次/15 分钟/IP）、`LOGIN`（15 次/15 分钟/IP 及单账号连续失败 5 次锁定）、`REGISTER_BIND`（10 次/15 分钟/IP）、`RESET_PASSWORD`（10 次/15 分钟/IP）及 `/api/appeal`（[src/app/api/appeal/route.ts](src/app/api/appeal/route.ts)，20 次/分钟/用户）补全限流；OTP 校验改用恒定时间比对 `safeEqualStrings` 并在失败 5 次后作废验证码。
+  - 管理员邀请码生成熵增至 40 bit（`randomBytes(5)`，含唯一冲突重试），并对 `UNFREEZE_USER` / `BOOST_QUOTA` 补全空 ID 与用户存在性校验、`ADD_DOMAIN` 描述长度截断及 `CLEAR_PROVIDER_CONFIG` 供应商白名单校验。
+- **SSRF 防护、上游账单与对话安全加固（[src/lib/providers.ts](src/lib/providers.ts)、[src/lib/moderation.ts](src/lib/moderation.ts)、[src/app/api/chat/route.ts](src/app/api/chat/route.ts)）**：
+  - 新增 `validateProviderBaseUrl()`（校验并在 `SAVE_PROVIDER_CONFIG` 及每次上游 `fetch` 前执行），强制拦截云厂商元数据地址（`169.254.169.254` 等）、内网私网 IP 段及生产环境非 HTTPS 端点。
+  - 为 OpenAI / DeepSeek / Custom 对话请求补齐服务端 `max_tokens` 上限（常规 `2048`、推理模型 `4096`），并在 `/api/chat` 增加单用户并发请求锁（`activeChatUsers`，覆盖非流式、SSE 完成及 `cancel()` 断开），防止并发竞态（TOCTOU）穿透每日配额与全站熔断阈值；同步限制 `history` 总字符上限（12,000）与 `rpmWindowMap` 定期清理。
+  - 第 1 层与第 2 层内容安全审核（`runLayer2AISemanticModerator`）扩展至检查多轮对话 `history` 中的历史用户提问，防止通过上下文历史夹带违规指令绕过审核。
+- **生产初始化、OTP 预览与错误脱敏（[src/lib/mailer.ts](src/lib/mailer.ts)、[.env.example](.env.example)、[src/lib/bootstrap.ts](src/lib/bootstrap.ts)、[src/app/api/bootstrap/route.ts](src/app/api/bootstrap/route.ts)、[src/app/api/health/route.ts](src/app/api/health/route.ts)）**：
+  - `shouldExposePreviewOtp()` 在 `NODE_ENV === "production"` 时强制返回 `false`，`.env.example` 默认将 `SMTP_DEV_PREVIEW` 设为 `"false"`。
+  - `bootstrap.ts` 默认允许域名移除公共邮箱 `qq.com`，且示例邀请码 `STARTER_INVITE_CODES` 仅在非生产环境或显式设置 `SEED_STARTER_INVITES="true"` 时写入。
+  - 全量移除各 API 路由 500 响应中的 `detail: String(err)` 以及 `/api/chat` 向学生端暴露的 `.env` 环境变量名和上游原始报错细节，统一仅记录服务端日志。
+- **安全响应头与边缘中继加固（[next.config.mjs](next.config.mjs)、[cloudflare-worker/worker.js](cloudflare-worker/worker.js)）**：
+  - 在 `next.config.mjs` 为全站路由配置 `X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy`、`Permissions-Policy` 与 `Content-Security-Policy`。
+  - `cloudflare-worker/worker.js` 移除 CORS 通配符 `*` 默认回退，改用恒定时间字符串比对校验 `X-Internal-Auth`，增加 `model` 标识正则校验并脱敏 502 错误响应。
+
+### 修复 (Fixed)
+- 修复 [admin.html](admin.html) 与 [index.html](index.html) 中内联事件处理器（`onclick` / `onsubmit` / `ontoggle`）直接字符串拼接动态参数可能导致的 HTML/JS 上下文 XSS 风险（包括学科白名单词条含单引号触发事件注入的漏洞），统一迁移为 `data-*` 属性与 `this.dataset.*` 读取。
+- 修复 [src/lib/security.ts](src/lib/security.ts) 中 `getCookieValue` 遇到畸形百分号编码 Cookie 时抛出未捕获 `URIError` 的问题。
+- 修复 [src/app/api/auth/route.ts](src/app/api/auth/route.ts) 中 `RESET_PASSWORD` 未校验账号 `BANNED` 状态与 `expiresAt` 过期时间的漏洞。
+
+---
+
 ## [v1.4.0] - 2026-12-01 — 管理员模型筛选与加权 Token 百分制计费、对话交互动效、双端深色模式与 UI 精修
 
 ### 新增 (Added)

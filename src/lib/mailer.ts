@@ -65,5 +65,6 @@ export async function sendOtpEmail(params: {
 
 export function shouldExposePreviewOtp(): boolean {
   if (isRealSmtpConfigured()) return false;
-  return process.env.NODE_ENV !== "production" || process.env.SMTP_DEV_PREVIEW === "true";
+  if (process.env.NODE_ENV === "production") return false;
+  return process.env.SMTP_DEV_PREVIEW === "true";
 }
